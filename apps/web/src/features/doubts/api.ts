@@ -1,8 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
 import type { CreateDoubtInput, UpdateDoubtInput } from "@prep-os/shared";
 
-export type DoubtType = "leetcode" | "topic";
-export type PriorityLevel = "high" | "medium" | "low";
+export type DoubtType = CreateDoubtInput["type"];
+export type PriorityLevel = CreateDoubtInput["priority"];
 
 export interface DoubtItem {
   id: string;

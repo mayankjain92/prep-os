@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { ROADMAP_KEYS } from "@prep-os/shared";
 import { useRoadmapProgress } from "@/features/roadmap/useRoadmap";
 import { RoadmapFlowChart } from "@/features/roadmap/components/RoadmapFlowChart";
 import { getRoadmapMetrics } from "@/features/roadmap/tree-algorithms";
@@ -9,25 +10,24 @@ import { AnimatedProgressBar } from "@/components/shared/PageTransition";
 import { THEORY_ROADMAP_SECTIONS } from "@/data/theory-roadmap";
 import { TrendingUp } from "lucide-react";
 
-const SUBJECTS = [
-  { key: "OS", label: "Operating Systems", mainId: "theory-os" },
-  { key: "DBMS", label: "Database Systems", mainId: "theory-dbms" },
-  { key: "CN", label: "Computer Networks", mainId: "theory-cn" },
-  { key: "OOP", label: "Object-Oriented Design", mainId: "theory-oop" },
-  { key: "Aptitude", label: "Quantitative & Logic", mainId: "theory-aptitude" },
-] as const;
-
 export default function TheoryDashboardPage() {
-  const { data: roadmapStatus = {} } = useRoadmapProgress("prep_os_theory_roadmap");
-  const [activeSubjectId, setActiveSubjectId] = useState<string>(SUBJECTS[0].mainId);
+  const { data: roadmapStatus = {} } = useRoadmapProgress(ROADMAP_KEYS[1]);
+  const [activeSubjectId, setActiveSubjectId] = useState<string>(
+    THEORY_ROADMAP_SECTIONS[0].mainId,
+  );
 
   const { subjectStats, overallStats } = useMemo(() => {
-    const stats = SUBJECTS.map((sub) => {
-      const section = THEORY_ROADMAP_SECTIONS.find((s) => s.mainId === sub.mainId);
-      const m = section
-        ? getRoadmapMetrics([section], roadmapStatus)
-        : { total: 0, done: 0, inProgress: 0, percentage: 0 };
-      return { ...sub, total: m.total, completed: m.done, learning: m.inProgress, percentage: m.percentage };
+    const stats = THEORY_ROADMAP_SECTIONS.map((section) => {
+      const m = getRoadmapMetrics([section], roadmapStatus);
+      const label = section.mainTitle.replace(/\s*\([^)]*\)$/, "");
+      return {
+        mainId: section.mainId,
+        label,
+        total: m.total,
+        completed: m.done,
+        learning: m.inProgress,
+        percentage: m.percentage,
+      };
     });
 
     const grand = getRoadmapMetrics(THEORY_ROADMAP_SECTIONS, roadmapStatus);
@@ -45,12 +45,12 @@ export default function TheoryDashboardPage() {
   }, [roadmapStatus]);
 
   const activeSection = THEORY_ROADMAP_SECTIONS.find((s) => s.mainId === activeSubjectId);
-  const activeLabel = SUBJECTS.find((s) => s.mainId === activeSubjectId)?.label || "Roadmap";
+  const activeLabel =
+    activeSection?.mainTitle.replace(/\s*\([^)]*\)$/, "") || "Roadmap";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0A0A] text-slate-800 dark:text-neutral-200 pb-28 transition-colors duration-200">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-300">
-        <section className="space-y-1" data-purpose="header-section">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-8">
+      <section className="space-y-1" data-purpose="header-section">
           <div className="flex items-center space-x-2">
             <span className="text-[11px] font-semibold tracking-wider text-sky-600 dark:text-sky-400 uppercase">
               PLACEMENT CURRICULUM
@@ -142,7 +142,7 @@ export default function TheoryDashboardPage() {
                 return (
                   <button
                     type="button"
-                    key={stat.key}
+                    key={stat.mainId}
                     onClick={() => setActiveSubjectId(stat.mainId)}
                     role="tab"
                     aria-selected={isActive}
@@ -200,13 +200,13 @@ export default function TheoryDashboardPage() {
 
           <section className="lg:col-span-8 w-full min-w-0" data-purpose="roadmap-canvas">
             <RoadmapFlowChart
+              key={activeSection?.mainId}
               title={`${activeLabel} Roadmap`}
               sections={activeSection ? [activeSection] : []}
-              storageKey="prep_os_theory_roadmap"
+              storageKey={ROADMAP_KEYS[1]}
             />
           </section>
         </div>
-      </main>
     </div>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
-import { Info, CheckCircle2, CircleDashed } from "lucide-react";
+import { Info } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import type { RoadmapNodeItem } from "../types";
 import type { NodeStatus } from "../api";
+import { countDoneChildren } from "../tree-algorithms";
+import { StatusIcon, StatusPill } from "./RoadmapStatus";
 
 interface NodeDetailsModalProps {
   selectedNode: RoadmapNodeItem | null;
@@ -27,11 +29,7 @@ export function NodeDetailsModal({
 
   const currentStatus = nodeStatus[selectedNode.id] || "pending";
   const hasSubNodes = Boolean(selectedNode.subNodes && selectedNode.subNodes.length > 0);
-  const doneSubCount = hasSubNodes
-    ? selectedNode.subNodes!.filter(
-        (c) => (nodeStatus[c.id] || "pending") === "done",
-      ).length
-    : 0;
+  const doneSubCount = countDoneChildren(selectedNode.subNodes, nodeStatus);
 
   const modalTitle = (
     <div>
@@ -72,21 +70,17 @@ export function NodeDetailsModal({
             <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
               {selectedNode.subNodes!.map((child) => {
                 const cStatus = nodeStatus[child.id] || "pending";
-                const isCDone = cStatus === "done";
-                const isCProg = cStatus === "in-progress";
                 return (
                   <div
                     key={child.id}
                     className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/70 dark:border-white/[0.06] bg-slate-50/70 dark:bg-[#0e0e0e] text-xs"
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
-                      {isCDone ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                      ) : isCProg ? (
-                        <CircleDashed className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0 animate-spin" />
-                      ) : (
-                        <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-600 shrink-0" />
-                      )}
+                      <StatusIcon
+                        status={cStatus}
+                        className="w-3.5 h-3.5"
+                        showPendingDot={true}
+                      />
                       <span className="truncate text-slate-800 dark:text-neutral-200 font-medium">
                         {child.title}
                       </span>
@@ -94,15 +88,9 @@ export function NodeDetailsModal({
                     <button
                       type="button"
                       onClick={() => onCycleStatus(child.id)}
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border cursor-pointer transition-colors shrink-0 ${
-                        isCDone
-                          ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                          : isCProg
-                          ? "bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/30"
-                          : "bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-400 border-slate-200 dark:border-neutral-700"
-                      }`}
+                      className="cursor-pointer shrink-0"
                     >
-                      {isCDone ? "Done" : isCProg ? "Learning" : "Pending"}
+                      <StatusPill status={cStatus} size="xs" />
                     </button>
                   </div>
                 );

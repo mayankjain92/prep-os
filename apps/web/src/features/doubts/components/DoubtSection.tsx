@@ -14,12 +14,12 @@ import {
   useUpdateDoubt,
   useDeleteDoubt,
 } from "@/features/doubts/useDoubts";
-import { NEETCODE_150_PROBLEMS } from "@/data/neetcode150";
+import { NEETCODE_CATEGORIES } from "@/data/neetcode150";
 import { DoubtCard } from "./DoubtCard";
 import { DoubtFormModal, type DoubtFormData } from "./DoubtFormModal";
 
 const CANONICAL_TOPICS = [
-  ...Array.from(new Set(NEETCODE_150_PROBLEMS.map((p) => p.category))),
+  ...NEETCODE_CATEGORIES,
   "Operating Systems",
   "DBMS",
   "Computer Networks",
@@ -37,25 +37,38 @@ export function DoubtSection() {
   const [filter, setFilter] = useState<"all" | "unresolved" | "resolved">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [pendingId, setPendingId] = useState<string | null>(null);
+  const [mutationError, setMutationError] = useState<string | null>(null);
 
   const handleAddDoubt = async (data: DoubtFormData) => {
-    try {
-      await createMutation.mutateAsync(data);
-      setIsFormOpen(false);
-    } catch (err) {
-      console.error("Failed to create doubt:", err);
-    }
+    setMutationError(null);
+    await createMutation.mutateAsync(data);
+    setIsFormOpen(false);
   };
 
   const toggleResolved = (id: string, currentResolved: boolean) => {
-    updateMutation.mutate({
-      id,
-      data: { resolved: !currentResolved },
-    });
+    setMutationError(null);
+    setPendingId(id);
+    updateMutation.mutate(
+      { id, data: { resolved: !currentResolved } },
+      {
+        onError: (err) => {
+          setMutationError(err.message || "Failed to update doubt.");
+        },
+        onSettled: () => setPendingId(null),
+      },
+    );
   };
 
   const handleDelete = (id: string) => {
-    deleteMutation.mutate(id);
+    setMutationError(null);
+    setPendingId(id);
+    deleteMutation.mutate(id, {
+      onError: (err) => {
+        setMutationError(err.message || "Failed to delete doubt.");
+      },
+      onSettled: () => setPendingId(null),
+    });
   };
 
   const filteredDoubts = doubts.filter((d) => {
@@ -187,6 +200,12 @@ export function DoubtSection() {
         </div>
       </div>
 
+      {mutationError && (
+        <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-2.5 text-xs font-medium text-rose-500 dark:text-rose-400">
+          {mutationError}
+        </div>
+      )}
+
       {filteredDoubts.length === 0 ? (
         <div className="text-center py-16 bg-white dark:bg-[#121212] rounded-xl border border-slate-200 dark:border-white/[0.08] space-y-3">
           <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-neutral-900 border border-slate-200 dark:border-white/[0.06] flex items-center justify-center mx-auto text-emerald-500">
@@ -213,8 +232,8 @@ export function DoubtSection() {
               doubt={doubt}
               onToggleResolved={toggleResolved}
               onDelete={handleDelete}
-              isUpdating={updateMutation.isPending}
-              isDeleting={deleteMutation.isPending}
+              isUpdating={updateMutation.isPending && pendingId === doubt.id}
+              isDeleting={deleteMutation.isPending && pendingId === doubt.id}
             />
           ))}
         </div>

@@ -27,9 +27,12 @@ export function ProfileDropdown() {
   const activeProfile = dbLeetcodeProfile;
 
   const [isOpen, setIsOpen] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (e: MouseEvent) => {
       if (
         dropdownRef.current &&
@@ -40,7 +43,7 @@ export function ProfileDropdown() {
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [isOpen]);
 
   if (!user) return null;
 
@@ -134,6 +137,7 @@ export function ProfileDropdown() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
+                    setSyncError(null);
                     syncMutation.mutate(
                       { username: activeProfile.username, force: false },
                       {
@@ -141,6 +145,9 @@ export function ProfileDropdown() {
                           posthog.capture("leetcode_profile_synced_dropdown", {
                             total_solved: data.profile?.totalSolved,
                           });
+                        },
+                        onError: (err) => {
+                          setSyncError(err.message || "Failed to sync LeetCode.");
                         },
                       },
                     );
@@ -191,6 +198,11 @@ export function ProfileDropdown() {
                   </div>
                 </div>
               </div>
+              {syncError && (
+                <p className="text-[11px] font-medium text-rose-500 dark:text-rose-400">
+                  {syncError}
+                </p>
+              )}
             </div>
           ) : (
             <div className="mb-2 bg-slate-50 dark:bg-white/[0.03] border border-dashed border-slate-200 dark:border-white/[0.08] rounded-xl p-2.5 flex items-center justify-between gap-2">

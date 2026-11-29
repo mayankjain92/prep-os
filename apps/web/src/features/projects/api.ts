@@ -1,5 +1,9 @@
 import { apiFetch } from "@/lib/api-client";
-import type { CreateProjectInput, UpdateProjectInput } from "@prep-os/shared";
+import type {
+  CreateProjectInput,
+  UpdateProjectInput,
+  PROJECT_STATUSES,
+} from "@prep-os/shared";
 
 export interface ProjectItem {
   _id: string;
@@ -7,7 +11,7 @@ export interface ProjectItem {
   name: string;
   techStack: string[];
   customTags?: string[];
-  status: "planning" | "in-progress" | "completed" | "archived";
+  status: (typeof PROJECT_STATUSES)[number];
   repoUrl: string;
   notes: string;
   createdAt: string;

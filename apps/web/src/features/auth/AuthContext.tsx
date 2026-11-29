@@ -1,9 +1,18 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-client";
-import type { LoginInput, RegisterInput } from "@prep-os/shared";
+import type { LoginInput, RegisterInput, OAuthLoginInput } from "@prep-os/shared";
 import posthog from "posthog-js";
 
 export interface UserStats {
@@ -42,17 +51,12 @@ export interface User {
   stats?: UserStats;
 }
 
-export interface OAuthInput {
-  credential: string;
-  provider?: "google";
-}
-
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (credentials: LoginInput) => Promise<void>;
   register: (credentials: RegisterInput) => Promise<void>;
-  oauthLogin: (providerData: OAuthInput) => Promise<void>;
+  oauthLogin: (providerData: OAuthLoginInput) => Promise<void>;
   refreshProfile: () => Promise<void>;
   setUsername: (username: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -64,17 +68,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
+  const queryClient = useQueryClient();
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const data = await apiFetch<{ user: User }>("/api/auth/profile");
       if (data?.user) {
         setUser(data.user);
+        return data.user;
       }
     } catch (err) {
       console.error("Failed to fetch user profile:", err);
     }
-  };
+    return null;
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -106,53 +113,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = async (credentials: LoginInput) => {
-    const data = await apiFetch<{ user: User }>("/api/auth/login", {
-      method: "POST",
-      body: JSON.stringify(credentials),
-    });
+  const completeAuth = useCallback(
+    (authedUser: User, eventName: string, eventProps?: Record<string, unknown>) => {
+      setUser(authedUser);
+      if (authedUser.id) {
+        posthog.identify(authedUser.id, { username: authedUser.username });
+      }
+      posthog.capture(eventName, eventProps);
+      router.push("/dashboard");
+    },
+    [router],
+  );
 
-    setUser(data.user);
-    if (data.user.id) {
-      posthog.identify(data.user.id, { username: data.user.username });
-    }
-    posthog.capture("user_logged_in", { login_method: "email" });
-    router.push("/dashboard");
-  };
+  const login = useCallback(
+    async (credentials: LoginInput) => {
+      const data = await apiFetch<{ user: User }>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify(credentials),
+      });
+      completeAuth(data.user, "user_logged_in", { login_method: "email" });
+    },
+    [completeAuth],
+  );
 
-  const register = async (credentials: RegisterInput) => {
-    const data = await apiFetch<{ user: User }>("/api/auth/register", {
-      method: "POST",
-      body: JSON.stringify(credentials),
-    });
+  const register = useCallback(
+    async (credentials: RegisterInput) => {
+      const data = await apiFetch<{ user: User }>("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify(credentials),
+      });
+      completeAuth(data.user, "user_registered");
+    },
+    [completeAuth],
+  );
 
-    setUser(data.user);
-    if (data.user.id) {
-      posthog.identify(data.user.id, { username: data.user.username });
-    }
-    posthog.capture("user_registered");
-    router.push("/dashboard");
-  };
+  const oauthLogin = useCallback(
+    async (providerData: OAuthLoginInput) => {
+      const data = await apiFetch<{ user: User }>("/api/auth/oauth", {
+        method: "POST",
+        body: JSON.stringify(providerData),
+      });
+      completeAuth(data.user, "user_oauth_logged_in", {
+        provider: providerData.provider,
+      });
+    },
+    [completeAuth],
+  );
 
-  const oauthLogin = async (providerData: OAuthInput) => {
-    const data = await apiFetch<{ user: User }>("/api/auth/oauth", {
-      method: "POST",
-      body: JSON.stringify(providerData),
-    });
-
-    setUser(data.user);
-    if (data.user.id) {
-      posthog.identify(data.user.id, { username: data.user.username });
-    }
-    posthog.capture("user_oauth_logged_in", { provider: providerData.provider });
-    router.push("/dashboard");
-  };
-
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     await fetchProfile();
-  };
+  }, [fetchProfile]);
 
-  const setUsername = async (newUsername: string) => {
+  const setUsername = useCallback(async (newUsername: string) => {
     const data = await apiFetch<{ message: string; user: User }>("/api/auth/set-username", {
       method: "POST",
       body: JSON.stringify({ username: newUsername }),
@@ -161,9 +173,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data?.user) {
       setUser(data.user);
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     posthog.capture("user_logged_out");
     posthog.reset();
     try {
@@ -171,23 +183,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("Failed to call logout endpoint:", err);
     }
+    queryClient.clear();
     setUser(null);
     router.push("/login");
-  };
+  }, [queryClient, router]);
+
+  const value = useMemo(
+    () => ({
+      user,
+      isLoading,
+      login,
+      register,
+      oauthLogin,
+      refreshProfile,
+      setUsername,
+      logout,
+    }),
+    [user, isLoading, login, register, oauthLogin, refreshProfile, setUsername, logout],
+  );
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isLoading,
-        login,
-        register,
-        oauthLogin,
-        refreshProfile,
-        setUsername,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

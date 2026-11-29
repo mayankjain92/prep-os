@@ -1,8 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useMemo } from "react";
 import { BookOpen, Sparkles } from "lucide-react";
-import { NEETCODE_150_PROBLEMS, NeetcodeProblem } from "@/data/neetcode150";
+import {
+  NEETCODE_150_PROBLEMS,
+  NEETCODE_CATEGORIES,
+  NeetcodeProblem,
+} from "@/data/neetcode150";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useSaveNeetcodeProgress } from "@/features/dsa/useProblems";
 import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
@@ -11,124 +15,126 @@ import { NeetCodeFilters } from "./NeetCodeFilters";
 import { NeetCodeCategoryGroup } from "./NeetCodeCategoryGroup";
 import posthog from "posthog-js";
 
-const CATEGORIES = Array.from(
-  new Set(NEETCODE_150_PROBLEMS.map((p) => p.category))
-);
+const CATEGORIES = NEETCODE_CATEGORIES;
+
+function readGuestMap(key: string): Record<string, boolean> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 export function Neetcode150Section() {
   const { user } = useAuth();
   const saveNeetcode = useSaveNeetcodeProgress();
+  const isGuest = !user?.id;
   const userId = user?.id || "guest";
   const solvedKey = `prep_os_neetcode_150_solved_${userId}`;
   const starredKey = `prep_os_neetcode_150_starred_${userId}`;
 
-  const [solvedMap, setSolvedMap] = useState<Record<string, boolean>>({});
-  const [starredMap, setStarredMap] = useState<Record<string, boolean>>({});
+  const [guestSolved, setGuestSolved] = useState<Record<string, boolean>>(() =>
+    isGuest ? readGuestMap(solvedKey) : {},
+  );
+  const [guestStarred, setGuestStarred] = useState<Record<string, boolean>>(() =>
+    isGuest ? readGuestMap(starredKey) : {},
+  );
+  const [pendingSolved, setPendingSolved] = useState<Record<string, boolean>>({});
+  const [pendingStarred, setPendingStarred] = useState<Record<string, boolean>>({});
   const [saveError, setSaveError] = useState<string | null>(null);
-  const solvedRef = useRef<Record<string, boolean>>({});
-  const starredRef = useRef<Record<string, boolean>>({});
   const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
-  const [isLoaded, setIsLoaded] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"all" | "unsolved" | "solved" | "starred">("all");
 
-  // Initial load from user profile (MongoDB) & localStorage fallback
-  useEffect(() => {
-    try {
-      let nextSolved: Record<string, boolean> = {};
-      let nextStarred: Record<string, boolean> = {};
+  const serverSolved = user?.neetcodeProgress?.solved;
+  const serverStarred = user?.neetcodeProgress?.starred;
 
-      if (user?.neetcodeProgress) {
-        if (Array.isArray(user.neetcodeProgress.solved)) {
-          user.neetcodeProgress.solved.forEach((id) => {
-            nextSolved[id] = true;
-          });
-        }
-        if (Array.isArray(user.neetcodeProgress.starred)) {
-          user.neetcodeProgress.starred.forEach((id) => {
-            nextStarred[id] = true;
-          });
-        }
-      } else {
-        const savedSolved = localStorage.getItem(solvedKey);
-        nextSolved = savedSolved ? JSON.parse(savedSolved) : {};
-        const savedStarred = localStorage.getItem(starredKey);
-        nextStarred = savedStarred ? JSON.parse(savedStarred) : {};
-      }
-
-      solvedRef.current = nextSolved;
-      starredRef.current = nextStarred;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSolvedMap(nextSolved);
-      setStarredMap(nextStarred);
-
-      if (userId && userId !== "guest") {
-        localStorage.setItem(solvedKey, JSON.stringify(nextSolved));
-        localStorage.setItem(starredKey, JSON.stringify(nextStarred));
-      }
-    } catch (e) {
-      console.error("Failed to load NeetCode 150 state:", e);
-    } finally {
-      setIsLoaded(true);
+  const baseSolved = useMemo(() => {
+    if (isGuest) return guestSolved;
+    const map: Record<string, boolean> = {};
+    if (Array.isArray(serverSolved)) {
+      serverSolved.forEach((id) => {
+        map[id] = true;
+      });
     }
-  }, [user?.neetcodeProgress, userId, solvedKey, starredKey]);
+    return map;
+  }, [isGuest, guestSolved, serverSolved]);
 
-  // Helper to extract true keys as array
+  const baseStarred = useMemo(() => {
+    if (isGuest) return guestStarred;
+    const map: Record<string, boolean> = {};
+    if (Array.isArray(serverStarred)) {
+      serverStarred.forEach((id) => {
+        map[id] = true;
+      });
+    }
+    return map;
+  }, [isGuest, guestStarred, serverStarred]);
+
+  const solvedMap = useMemo(
+    () => ({ ...baseSolved, ...pendingSolved }),
+    [baseSolved, pendingSolved],
+  );
+  const starredMap = useMemo(
+    () => ({ ...baseStarred, ...pendingStarred }),
+    [baseStarred, pendingStarred],
+  );
+
   const getActiveArray = (map: Record<string, boolean>) =>
     Object.keys(map).filter((k) => Boolean(map[k]));
 
-  // Toggle solved state with DB persistence
   const toggleSolved = async (id: string) => {
     const prob = NEETCODE_150_PROBLEMS.find((p) => p.id === id);
     if (!prob) return;
 
-    const prevSolvedMap = solvedRef.current;
-    const nextSolvedState = !prevSolvedMap[id];
-    const newSolvedMap = { ...prevSolvedMap, [id]: nextSolvedState };
-
+    const nextSolvedState = !solvedMap[id];
+    const nextSolvedMap = { ...solvedMap, [id]: nextSolvedState };
     setSaveError(null);
-    solvedRef.current = newSolvedMap;
-    setSolvedMap(newSolvedMap);
-    localStorage.setItem(solvedKey, JSON.stringify(newSolvedMap));
 
     if (nextSolvedState) {
       posthog.capture("neetcode_problem_solved", {
         category: prob.category,
         difficulty: prob.difficulty,
-        total_solved: getActiveArray(newSolvedMap).length,
+        total_solved: getActiveArray(nextSolvedMap).length,
       });
     }
 
+    if (isGuest) {
+      setGuestSolved(nextSolvedMap);
+      localStorage.setItem(solvedKey, JSON.stringify(nextSolvedMap));
+      return;
+    }
+
+    setPendingSolved((prev) => ({ ...prev, [id]: nextSolvedState }));
     try {
       await saveNeetcode.mutateAsync({
-        solved: getActiveArray(newSolvedMap),
-        starred: getActiveArray(starredRef.current),
+        solved: getActiveArray(nextSolvedMap),
+        starred: getActiveArray(starredMap),
       });
     } catch {
-      solvedRef.current = prevSolvedMap;
-      setSolvedMap(prevSolvedMap);
-      localStorage.setItem(solvedKey, JSON.stringify(prevSolvedMap));
       setSaveError("Failed to save progress. Please try again.");
+    } finally {
+      setPendingSolved((prev) => {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
     }
   };
 
-  // Toggle starred / revision state with DB persistence
   const toggleStarred = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const prob = NEETCODE_150_PROBLEMS.find((p) => p.id === id);
     if (!prob) return;
 
-    const prevStarredMap = starredRef.current;
-    const nextStarredState = !prevStarredMap[id];
-    const newStarredMap = { ...prevStarredMap, [id]: nextStarredState };
-
+    const nextStarredState = !starredMap[id];
+    const nextStarredMap = { ...starredMap, [id]: nextStarredState };
     setSaveError(null);
-    starredRef.current = newStarredMap;
-    setStarredMap(newStarredMap);
-    localStorage.setItem(starredKey, JSON.stringify(newStarredMap));
 
     if (nextStarredState) {
       posthog.capture("neetcode_problem_starred", {
@@ -137,16 +143,26 @@ export function Neetcode150Section() {
       });
     }
 
+    if (isGuest) {
+      setGuestStarred(nextStarredMap);
+      localStorage.setItem(starredKey, JSON.stringify(nextStarredMap));
+      return;
+    }
+
+    setPendingStarred((prev) => ({ ...prev, [id]: nextStarredState }));
     try {
       await saveNeetcode.mutateAsync({
-        solved: getActiveArray(solvedRef.current),
-        starred: getActiveArray(newStarredMap),
+        solved: getActiveArray(solvedMap),
+        starred: getActiveArray(nextStarredMap),
       });
     } catch {
-      starredRef.current = prevStarredMap;
-      setStarredMap(prevStarredMap);
-      localStorage.setItem(starredKey, JSON.stringify(prevStarredMap));
       setSaveError("Failed to save starred state. Please try again.");
+    } finally {
+      setPendingStarred((prev) => {
+        const copy = { ...prev };
+        delete copy[id];
+        return copy;
+      });
     }
   };
 
@@ -262,14 +278,6 @@ export function Neetcode150Section() {
 
     return groups;
   }, [selectedCategory, selectedDifficulty, statusFilter, searchQuery, solvedMap, starredMap]);
-
-  if (!isLoaded) {
-    return (
-      <div className="flex items-center justify-center p-12 text-slate-400">
-        <div className="w-6 h-6 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6">

@@ -34,7 +34,7 @@ interface GitHubSyncModalProps {
   onClose: () => void;
   onImport: (
     repos: { repo: GitHubRepo; status: "in-progress" | "completed" }[],
-  ) => void;
+  ) => Promise<void>;
   existingRepoUrls: string[];
 }
 
@@ -47,6 +47,7 @@ export function GitHubSyncModal({
   const [username, setUsername] = useState("");
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [error, setError] = useState("");
   const [selectedRepoIds, setSelectedRepoIds] = useState<Record<number, boolean>>({});
   const [selectedStatus, setSelectedStatus] = useState<
@@ -99,16 +100,28 @@ export function GitHubSyncModal({
     onClose();
   };
 
-  const handleImportSelected = () => {
+  const handleImportSelected = async () => {
     const selected = repos.filter((r) => selectedRepoIds[r.id]);
     const payload = selected.map((r) => ({
       repo: r,
       status: selectedStatus[r.id] || "completed",
     }));
 
-    setSelectedRepoIds({});
-    onImport(payload);
-    onClose();
+    setIsImporting(true);
+    setError("");
+    try {
+      await onImport(payload);
+      setSelectedRepoIds({});
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to import selected repositories.",
+      );
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const titleNode = (
@@ -280,12 +293,17 @@ export function GitHubSyncModal({
                 type="button"
                 onClick={handleImportSelected}
                 disabled={
+                  isImporting ||
                   Object.values(selectedRepoIds).filter(Boolean).length === 0
                 }
                 className="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-medium text-xs shadow-sm shadow-sky-500/20 transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
               >
-                <Check className="h-3.5 w-3.5" />
-                Import Selected
+                {isImporting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Check className="h-3.5 w-3.5" />
+                )}
+                {isImporting ? "Importing..." : "Import Selected"}
               </button>
             </div>
           </div>

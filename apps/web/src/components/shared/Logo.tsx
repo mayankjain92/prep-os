@@ -27,7 +27,7 @@ export function Logo({ size = "md", iconOnly = false, href, className = "" }: Lo
         alt="PrepOS Emblem Cutout"
         width={currentSize.dim}
         height={currentSize.dim}
-        priority
+        preload
         className={`${currentSize.img} object-contain transition-transform duration-300 group-hover:scale-110 drop-shadow-[0_0_12px_rgba(0,212,255,0.6)]`}
       />
 

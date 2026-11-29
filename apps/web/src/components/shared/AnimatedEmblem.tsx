@@ -106,11 +106,11 @@ export function AnimatedEmblem({
           }
           @keyframes ringBreathe {
             0%, 100% {
-              r: 28px;
+              transform: scale(1);
               opacity: 0.45;
             }
             50% {
-              r: 34px;
+              transform: scale(1.21);
               opacity: 0.85;
             }
           }
@@ -131,10 +131,12 @@ export function AnimatedEmblem({
             animation: innerSpark 7.2s ease-in-out infinite;
           }
           .emb-node {
+            transform-box: fill-box;
             transform-origin: center;
             animation: nodeBlink 2.4s ease-in-out infinite;
           }
           .emb-ring {
+            transform-origin: 256px 256px;
             animation: ringBreathe 2.8s ease-in-out infinite;
           }
           @media (prefers-reduced-motion: reduce) {

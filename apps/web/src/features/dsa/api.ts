@@ -17,15 +17,14 @@ export interface SyncLeetCodeResult {
 }
 
 export interface SyncLeetCodeParams {
-  username?: string;
+  username: string;
   force?: boolean;
 }
 
-export async function syncLeetCode(params?: SyncLeetCodeParams | string): Promise<SyncLeetCodeResult> {
-  const body = typeof params === "string" ? { username: params } : params;
+export async function syncLeetCode(params: SyncLeetCodeParams): Promise<SyncLeetCodeResult> {
   return apiFetch<SyncLeetCodeResult>("/api/problems/sync", {
     method: "POST",
-    body: JSON.stringify(body || {}),
+    body: JSON.stringify(params),
   });
 }
 

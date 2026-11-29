@@ -52,4 +52,8 @@ Thumbs.db
 # ☁️ Vercel / Deployment (if you deploy frontend here)
 .vercel/
 
+# understand-anything
 .ua/
+
+# skills
+skills/system/

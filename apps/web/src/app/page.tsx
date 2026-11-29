@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Logo } from "@/components/shared/Logo";
 import { AnimatedEmblem } from "@/components/shared/AnimatedEmblem";
@@ -127,22 +128,23 @@ export default function Home() {
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <ThemeToggle />
-            <Link href="/login">
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-lg border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.02] text-xs font-semibold text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all"
-              >
-                Sign In
-              </Button>
+            <Link
+              href="/login"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "rounded-lg border-slate-200 dark:border-white/[0.08] bg-white dark:bg-white/[0.02] text-xs font-semibold text-slate-700 dark:text-neutral-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all",
+              )}
+            >
+              Sign In
             </Link>
-            <Link href="/register">
-              <Button
-                size="sm"
-                className="rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs px-4 shadow-sm shadow-sky-500/20 transition-all"
-              >
-                Get Started
-              </Button>
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs px-4 shadow-sm shadow-sky-500/20 transition-all",
+              )}
+            >
+              Get Started
             </Link>
           </div>
         </div>
@@ -165,31 +167,32 @@ export default function Home() {
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-            <Link href="/register">
-              <Button
-                size="lg"
-                className="rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold px-7 h-11 gap-2 text-sm shadow-md shadow-sky-500/25 transition-all hover:scale-[1.02]"
-              >
-                Start Your Prep Free <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold px-7 h-11 gap-2 text-sm shadow-md shadow-sky-500/25 transition-all hover:scale-[1.02]",
+              )}
+            >
+              Start Your Prep Free <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/dashboard">
-              <Button
-                size="lg"
-                variant="outline"
-                className="rounded-xl border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] text-slate-700 dark:text-[#EDEDED] hover:bg-slate-100 dark:hover:bg-white/[0.04] px-7 h-11 text-sm font-semibold transition-all"
-              >
-                Launch Dashboard
-              </Button>
+            <Link
+              href="/dashboard"
+              className={cn(
+                buttonVariants({ size: "lg", variant: "outline" }),
+                "rounded-xl border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] text-slate-700 dark:text-[#EDEDED] hover:bg-slate-100 dark:hover:bg-white/[0.04] px-7 h-11 text-sm font-semibold transition-all",
+              )}
+            >
+              Launch Dashboard
             </Link>
-            <Link href="/dashboard/dsa">
-              <Button
-                size="lg"
-                variant="ghost"
-                className="rounded-xl text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04] px-5 h-11 text-sm font-medium transition-all"
-              >
-                Explore 150 Roadmaps <ChevronRight className="h-4 w-4" />
-              </Button>
+            <Link
+              href="/dashboard/dsa"
+              className={cn(
+                buttonVariants({ size: "lg", variant: "ghost" }),
+                "rounded-xl text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.04] px-5 h-11 text-sm font-medium transition-all",
+              )}
+            >
+              Explore 150 Roadmaps <ChevronRight className="h-4 w-4" />
             </Link>
           </div>
 
@@ -565,14 +568,15 @@ export default function Home() {
                   Grounded in your real roadmap progress, not generic ChatGPT
                   responses.
                 </div>
-                <Link href="/dashboard">
-                  <Button
-                    size="sm"
-                    className="rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4"
-                  >
-                    Open Mentor in Dashboard{" "}
-                    <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                  </Button>
+                <Link
+                  href="/dashboard"
+                  className={cn(
+                    buttonVariants({ size: "sm" }),
+                    "rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4",
+                  )}
+                >
+                  Open Mentor in Dashboard{" "}
+                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
                 </Link>
               </div>
             </div>
@@ -596,10 +600,14 @@ export default function Home() {
                 </p>
               </div>
 
-              <Link href="/dashboard">
-                <Button className="rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs px-6 h-10 gap-2 shrink-0 shadow-sm shadow-sky-500/20">
-                  Explore All Roadmaps <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                href="/dashboard"
+                className={cn(
+                  buttonVariants(),
+                  "rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold text-xs px-6 h-10 gap-2 shrink-0 shadow-sm shadow-sky-500/20",
+                )}
+              >
+                Explore All Roadmaps <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -741,22 +749,23 @@ export default function Home() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-              <Link href="/register">
-                <Button
-                  size="lg"
-                  className="rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold px-8 h-11 gap-2 text-sm shadow-md shadow-sky-500/25 transition-all"
-                >
-                  Get Started Free <ArrowRight className="h-4 w-4" />
-                </Button>
+              <Link
+                href="/register"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "rounded-xl bg-sky-500 hover:bg-sky-400 text-white font-semibold px-8 h-11 gap-2 text-sm shadow-md shadow-sky-500/25 transition-all",
+                )}
+              >
+                Get Started Free <ArrowRight className="h-4 w-4" />
               </Link>
-              <Link href="/login">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="rounded-xl border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] text-slate-700 dark:text-[#EDEDED] hover:bg-slate-100 dark:hover:bg-white/[0.04] px-8 h-11 text-sm font-semibold transition-all"
-                >
-                  Sign In
-                </Button>
+              <Link
+                href="/login"
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "outline" }),
+                  "rounded-xl border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] text-slate-700 dark:text-[#EDEDED] hover:bg-slate-100 dark:hover:bg-white/[0.04] px-8 h-11 text-sm font-semibold transition-all",
+                )}
+              >
+                Sign In
               </Link>
             </div>
           </div>

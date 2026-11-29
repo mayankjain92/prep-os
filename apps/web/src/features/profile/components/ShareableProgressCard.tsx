@@ -4,7 +4,9 @@
 import { useState, useRef, useMemo } from "react";
 import { toPng, toBlob } from "html-to-image";
 import { User } from "@/features/auth/AuthContext";
+import { ROADMAP_KEYS } from "@prep-os/shared";
 import { useRoadmapProgress } from "@/features/roadmap/useRoadmap";
+import { useLeetCodeProfile } from "@/features/dsa/useProblems";
 import {
   Download,
   Copy,
@@ -31,25 +33,27 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
   const [selectedTheme, setSelectedTheme] = useState<CardTheme>("gold");
   const [copied, setCopied] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
 
-  const { data: theoryStatus = {} } = useRoadmapProgress("prep_os_theory_roadmap");
-  const { data: dsaStatus = {} } = useRoadmapProgress("prep_os_dsa_roadmap_v2");
+  const { data: theoryStatus } = useRoadmapProgress(ROADMAP_KEYS[1]);
+  const { data: dsaStatus } = useRoadmapProgress(ROADMAP_KEYS[0]);
+  const { data: dbLeetcodeProfile } = useLeetCodeProfile();
 
   const streak = user.currentStreak || 0;
   const dsaSolved = useMemo(() => {
-    const doneCount = Object.values(dsaStatus).filter((val) => val === "done").length;
-    return doneCount || user.stats?.dsaSolved || 0;
+    if (!dsaStatus) return user.stats?.dsaSolved ?? 0;
+    return Object.values(dsaStatus).filter((val) => val === "done").length;
   }, [dsaStatus, user.stats?.dsaSolved]);
 
   const theoryDone = useMemo(() => {
-    const doneCount = Object.values(theoryStatus).filter((val) => val === "done").length;
-    return doneCount || user.stats?.theoryCompleted || 0;
+    if (!theoryStatus) return user.stats?.theoryCompleted ?? 0;
+    return Object.values(theoryStatus).filter((val) => val === "done").length;
   }, [theoryStatus, user.stats?.theoryCompleted]);
 
   const projectsBuilt = user.stats?.projectsCompleted ?? 0;
 
-  const leetcode = user.leetcodeProfile || {
+  const leetcode = dbLeetcodeProfile ?? user.leetcodeProfile ?? {
     username: "",
     totalSolved: 0,
     easySolved: 0,
@@ -211,12 +215,17 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
     const tweetText = encodeURIComponent(
       `🔥 ${streak}-day streak on Prep OS!\n\n🧩 DSA: ${dsaSolved} | ⚡ LeetCode: ${totalLeetCodeSolved}\n📚 CS Theory: ${theoryDone} | 🎯 Consistency: ${consistencyScore}%\n\nRank: ${rank.title} (Lvl ${level})\n#PrepOS #DSA #LeetCode`
     );
-    window.open(`https://twitter.com/intent/tweet?text=${tweetText}`, "_blank");
+    window.open(
+      `https://twitter.com/intent/tweet?text=${tweetText}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
 
   const handleDownloadPNG = async () => {
     if (!cardRef.current) return;
     setIsExporting(true);
+    setExportError(null);
     try {
       const dataUrl = await toPng(cardRef.current, {
         cacheBust: true,
@@ -232,6 +241,7 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
       document.body.removeChild(downloadLink);
     } catch (e) {
       console.error("Failed to export PNG:", e);
+      setExportError("Failed to export PNG. Please try again.");
     } finally {
       setIsExporting(false);
     }
@@ -323,6 +333,12 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
               <Download className="w-3.5 h-3.5 font-bold" />
               <span>{isExporting ? "Generating High-Res PNG..." : "Save High-Res PNG"}</span>
             </button>
+
+            {exportError && (
+              <p className="text-xs font-medium text-rose-500 dark:text-rose-400">
+                {exportError}
+              </p>
+            )}
           </div>
 
           <p className="text-[11px] text-slate-500 dark:text-neutral-400 leading-tight pt-1">

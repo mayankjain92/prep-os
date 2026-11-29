@@ -13,30 +13,18 @@ interface LoginHeatmapProps {
 export function LoginHeatmap({ loginDates = [], currentStreak = 0, longestStreak = 0 }: LoginHeatmapProps) {
   const [hoveredDay, setHoveredDay] = useState<{ dateStr: string; isActive: boolean; formatted: string } | null>(null);
 
-  // Compute active days set in UTC (matching backend streakService)
-  const loginSet = useMemo(() => {
-    const set = new Set(loginDates);
-    if (currentStreak > 0) {
-      const now = new Date();
-      const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-      for (let i = 0; i < currentStreak; i++) {
-        const d = new Date(todayUtc - i * 86_400_000);
-        set.add(d.toISOString().split("T")[0]);
-      }
-    }
-    return set;
-  }, [loginDates, currentStreak]);
+  const loginSet = useMemo(() => new Set(loginDates), [loginDates]);
 
-  // Generate 26 weeks (182 days) leading up to today (~6 months) in UTC
+  // Generate 26 weeks (182 days) leading up to today in UTC
   const { weeks, monthLabels, totalActiveDays, rowLabels } = useMemo(() => {
     const now = new Date();
     const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
     const days: { dateStr: string; date: Date; isActive: boolean; formatted: string }[] = [];
 
-    const startUtc = todayUtc - 182 * 86_400_000;
+    const startUtc = todayUtc - 181 * 86_400_000;
 
     let activeCount = 0;
-    for (let i = 0; i <= 182; i++) {
+    for (let i = 0; i < 182; i++) {
       const d = new Date(startUtc + i * 86_400_000);
       const dateStr = d.toISOString().split("T")[0];
       const isActive = loginSet.has(dateStr);
@@ -169,12 +157,22 @@ export function LoginHeatmap({ loginDates = [], currentStreak = 0, longestStreak
 
         <div className="overflow-x-auto py-3 bg-slate-50/70 dark:bg-[#0c0c0c] rounded-xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-white/[0.06]">
           <div className="min-w-[620px] flex flex-col gap-2">
-            <div className="flex text-[11px] text-slate-400 dark:text-neutral-400 font-medium pl-8 justify-between pr-2 select-none">
-              {monthLabels.map((m, idx) => (
-                <span key={idx} className="w-14 text-left">
-                  {m.label}
-                </span>
-              ))}
+            <div className="flex gap-2.5 items-center">
+              <div className="w-6 shrink-0" />
+              <div
+                className="grid flex-1 gap-1 max-w-2xl text-[11px] text-slate-400 dark:text-neutral-400 font-medium select-none"
+                style={{ gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))` }}
+              >
+                {monthLabels.map((m) => (
+                  <span
+                    key={`${m.label}-${m.index}`}
+                    style={{ gridColumnStart: m.index + 1 }}
+                    className="whitespace-nowrap"
+                  >
+                    {m.label}
+                  </span>
+                ))}
+              </div>
             </div>
 
             <div className="flex gap-2.5 items-center">

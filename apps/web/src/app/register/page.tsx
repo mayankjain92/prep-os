@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SocialAuthButtons } from "@/components/shared/SocialAuthButtons";
 import { Logo } from "@/components/shared/Logo";
+import { setUsernameSchema } from "@prep-os/shared";
 import { apiFetch } from "@/lib/api-client";
 import { Check, X, Loader2 } from "lucide-react";
 
@@ -22,13 +23,11 @@ export default function RegisterPage() {
   const cleanUsername = username.trim().toLowerCase();
   const clientValidation = useMemo(() => {
     if (!cleanUsername) return { status: "idle" as const, msg: "" };
-    if (cleanUsername.length < 3 || cleanUsername.length > 20) {
-      return { status: "invalid" as const, msg: "Must be 3-20 characters" };
-    }
-    if (!/^[a-zA-Z0-9_]+$/.test(cleanUsername)) {
+    const parsed = setUsernameSchema.safeParse({ username: cleanUsername });
+    if (!parsed.success) {
       return {
         status: "invalid" as const,
-        msg: "Only letters, numbers, and underscores allowed",
+        msg: parsed.error.issues[0]?.message || "Invalid username",
       };
     }
     return null;
@@ -145,7 +144,10 @@ export default function RegisterPage() {
                   autoComplete="username"
                   placeholder="alex_dev"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value.toLowerCase())}
+                  onChange={(e) => {
+                    setUsername(e.target.value.toLowerCase());
+                    setAsyncStatus({ status: "idle", msg: "" });
+                  }}
                   required
                   minLength={3}
                   maxLength={20}
@@ -225,7 +227,8 @@ export default function RegisterPage() {
               disabled={
                 loading ||
                 usernameStatus === "checking" ||
-                usernameStatus === "taken"
+                usernameStatus === "taken" ||
+                usernameStatus === "invalid"
               }
               className="w-full rounded-xl font-bold bg-sky-500 hover:bg-sky-400 text-white cursor-pointer shadow-sm shadow-sky-500/20"
             >

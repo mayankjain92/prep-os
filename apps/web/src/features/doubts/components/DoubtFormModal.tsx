@@ -19,7 +19,7 @@ export interface DoubtFormModalProps {
   isOpen: boolean;
   onClose: () => void;
   canonicalTopics: string[];
-  onSubmit: (data: DoubtFormData) => void;
+  onSubmit: (data: DoubtFormData) => Promise<void>;
   isPending: boolean;
 }
 
@@ -36,23 +36,31 @@ export function DoubtFormModal({
   const [url, setUrl] = useState("");
   const [priority, setPriority] = useState<PriorityLevel>("medium");
   const [notes, setNotes] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return;
 
-    onSubmit({
-      title: title.trim(),
-      type,
-      topic: topic.trim() || "General",
-      url: url.trim() || undefined,
-      priority,
-      notes: notes.trim() || undefined,
-    });
+    setSubmitError(null);
+    try {
+      await onSubmit({
+        title: title.trim(),
+        type,
+        topic: topic.trim() || "General",
+        url: url.trim() || undefined,
+        priority,
+        notes: notes.trim() || undefined,
+      });
 
-    setTitle("");
-    setUrl("");
-    setNotes("");
+      setTitle("");
+      setUrl("");
+      setNotes("");
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Failed to save doubt. Please try again.",
+      );
+    }
   };
 
   const titleNode = (
@@ -80,6 +88,11 @@ export function DoubtFormModal({
     >
       <form onSubmit={handleSubmit} className="flex flex-col">
         <div className="p-6 space-y-4.5">
+          {submitError && (
+            <div className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-500 dark:text-rose-400">
+              {submitError}
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5 sm:col-span-2">
               <label className="text-xs font-semibold text-slate-700 dark:text-neutral-300 block">

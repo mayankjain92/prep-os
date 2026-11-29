@@ -23,11 +23,10 @@ export function useSyncLeetCode() {
   const queryClient = useQueryClient();
   const { user, refreshProfile } = useAuth();
 
-  return useMutation<SyncLeetCodeResult, Error, SyncLeetCodeParams | string | undefined>({
+  return useMutation<SyncLeetCodeResult, Error, SyncLeetCodeParams>({
     mutationFn: syncLeetCode,
     onSuccess: (data) => {
       queryClient.setQueryData(["leetcodeProfile", user?.id], data.profile ?? null);
-      queryClient.invalidateQueries({ queryKey: ["leetcodeProfile"] });
       refreshProfile();
     },
   });
@@ -41,7 +40,6 @@ export function useDisconnectLeetCode() {
     mutationFn: disconnectLeetCode,
     onSuccess: () => {
       queryClient.setQueryData(["leetcodeProfile", user?.id], null);
-      queryClient.invalidateQueries({ queryKey: ["leetcodeProfile"] });
       refreshProfile();
     },
   });

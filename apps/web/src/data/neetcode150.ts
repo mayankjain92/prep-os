@@ -193,3 +193,7 @@ export const NEETCODE_150_PROBLEMS: NeetcodeProblem[] = [
   { id: "nc-149", title: "Bitwise AND of Numbers Range", difficulty: "Medium", category: "Bit Manipulation", url: "https://leetcode.com/problems/bitwise-and-of-numbers-range/" },
   { id: "nc-150", title: "UTF-8 Validation", difficulty: "Medium", category: "Bit Manipulation", url: "https://leetcode.com/problems/utf-8-validation/" }
 ];
+
+export const NEETCODE_CATEGORIES = Array.from(
+  new Set(NEETCODE_150_PROBLEMS.map((p) => p.category)),
+);

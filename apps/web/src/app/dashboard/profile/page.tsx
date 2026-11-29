@@ -32,6 +32,7 @@ import posthog from "posthog-js";
 
 export default function ProfilePage() {
   const { user } = useAuth();
+  const currentUser = user!;
   const { theme, setTheme } = useTheme();
 
   const { data: dbLeetcodeProfile } = useLeetCodeProfile();
@@ -40,14 +41,17 @@ export default function ProfilePage() {
   const activeProfile = dbLeetcodeProfile;
 
   const [customInput, setCustomInput] = useState<string | null>(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const handleInput = customInput ?? (activeProfile?.username || "");
 
-  if (!user) return null;
-
-  const streak = user.currentStreak || 0;
-  const longestStreak = user.longestStreak || 0;
-  const loginDates = user.loginDates || [];
-  const initial = user.email.charAt(0).toUpperCase();
+  const streak = currentUser.currentStreak || 0;
+  const longestStreak = currentUser.longestStreak || 0;
+  const loginDates = currentUser.loginDates || [];
+  const initial = currentUser.email.charAt(0).toUpperCase();
+  const providerName = currentUser.authProvider
+    ? currentUser.authProvider.charAt(0).toUpperCase() +
+      currentUser.authProvider.slice(1)
+    : "Email";
 
   const handleLeetcodeSync = (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,7 +77,7 @@ export default function ProfilePage() {
   const hardSolved = activeProfile?.hardSolved ?? 0;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-300">
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
         <div className="space-y-1.5">
           <Link
@@ -132,9 +136,9 @@ export default function ProfilePage() {
           <div className="flex items-center gap-4 sm:gap-5">
             <div className="relative shrink-0">
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-sky-500 to-cyan-500 flex items-center justify-center font-black text-white text-2xl sm:text-3xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
-                {user.avatarUrl ? (
+                {currentUser.avatarUrl ? (
                   <Image
-                    src={user.avatarUrl}
+                    src={currentUser.avatarUrl}
                     alt="Avatar"
                     width={80}
                     height={80}
@@ -149,7 +153,7 @@ export default function ProfilePage() {
             <div className="space-y-1.5 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-neutral-100">
-                  @{user.username || user.email.split("@")[0]}
+                  @{currentUser.username || currentUser.email.split("@")[0]}
                 </span>
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
                   <Image src="/logo.svg" alt="PrepOS Logo" width={12} height={12} className="h-3 w-3 object-contain" />
@@ -160,12 +164,12 @@ export default function ProfilePage() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-neutral-400">
                 <span className="flex items-center gap-1">
                   <Mail className="w-3.5 h-3.5" />
-                  {user.email}
+                  {currentUser.email}
                 </span>
                 <span>•</span>
                 <span className="inline-flex items-center gap-1 text-slate-700 dark:text-neutral-300 font-medium">
                   <ShieldCheck className="w-3.5 h-3.5 text-sky-500" />
-                  {user.authProvider ? `${user.authProvider.charAt(0).toUpperCase() + user.authProvider.slice(1)} Verified` : "Google Verified"}
+                  {providerName} Verified
                 </span>
               </div>
             </div>
@@ -252,24 +256,44 @@ export default function ProfilePage() {
                   />
                   <span>{syncMutation.isPending ? "Syncing..." : "Sync"}</span>
                 </button>
-                {activeProfile?.username && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      disconnectMutation.mutate(undefined, {
-                        onSuccess: () => {
-                          setCustomInput("");
-                          posthog.capture("leetcode_profile_disconnected");
-                        },
-                      });
-                    }}
-                    disabled={disconnectMutation.isPending}
-                    className="px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-semibold text-xs rounded-xl transition-all flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                    title="Unlink LeetCode account"
-                  >
-                    <span>{disconnectMutation.isPending ? "Unlinking..." : "Disconnect"}</span>
-                  </button>
-                )}
+                {activeProfile?.username &&
+                  (confirmDisconnect ? (
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          disconnectMutation.mutate(undefined, {
+                            onSuccess: () => {
+                              setCustomInput(null);
+                              setConfirmDisconnect(false);
+                              posthog.capture("leetcode_profile_disconnected");
+                            },
+                          });
+                        }}
+                        disabled={disconnectMutation.isPending}
+                        className="px-2.5 py-2 bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                      >
+                        {disconnectMutation.isPending ? "Unlinking..." : "Confirm"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDisconnect(false)}
+                        disabled={disconnectMutation.isPending}
+                        className="px-2.5 py-2 border border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-neutral-300 font-semibold text-xs rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.04] transition-all cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDisconnect(true)}
+                      className="px-3 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-semibold text-xs rounded-xl transition-all flex items-center gap-1 cursor-pointer"
+                      title="Unlink LeetCode account"
+                    >
+                      <span>Disconnect</span>
+                    </button>
+                  ))}
               </div>
 
               {syncMutation.isError && (
@@ -387,7 +411,7 @@ export default function ProfilePage() {
           </h2>
         </div>
 
-        <ShareableProgressCard user={user} />
+        <ShareableProgressCard user={currentUser} />
       </div>
     </div>
   );

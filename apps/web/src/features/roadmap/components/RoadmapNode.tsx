@@ -1,19 +1,16 @@
 "use client";
 
 import React from "react";
-import {
-  CheckCircle2,
-  CircleDashed,
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import type { RoadmapNodeItem } from "../types";
 import type { NodeStatus } from "../api";
 import {
   matchesActiveFilter,
   hasMatchingDescendant,
+  countDoneChildren,
   FilterType,
 } from "../tree-algorithms";
+import { STATUS_CARD_STYLES, StatusIcon, StatusPill } from "./RoadmapStatus";
 
 interface RoadmapNodeProps {
   node: RoadmapNodeItem;
@@ -26,7 +23,7 @@ interface RoadmapNodeProps {
   onToggleCollapse: (id: string, e?: React.MouseEvent) => void;
 }
 
-export const RoadmapNode = React.memo(function RoadmapNode({
+export function RoadmapNode({
   node,
   branch,
   nodeStatus,
@@ -43,89 +40,53 @@ export const RoadmapNode = React.memo(function RoadmapNode({
 
   if (!shouldShowNode) return null;
 
-  const isDone = st === "done";
-  const isInProg = st === "in-progress";
+  const styles = STATUS_CARD_STYLES[st];
 
   return (
-    <div key={node.id} className="relative flex flex-col items-stretch">
-      {branch === "left" && (
-        <div
-          className={`hidden md:block absolute -right-12 top-1/2 w-12 h-0.5 transition-colors duration-300 ${
-            isDone
-              ? "bg-emerald-500/50"
-              : isInProg
-              ? "bg-sky-500/50"
-              : "bg-slate-300 dark:bg-neutral-700/80"
-          }`}
-        />
-      )}
-      {branch === "right" && (
-        <div
-          className={`hidden md:block absolute -left-12 top-1/2 w-12 h-0.5 transition-colors duration-300 ${
-            isDone
-              ? "bg-emerald-500/50"
-              : isInProg
-              ? "bg-sky-500/50"
-              : "bg-slate-300 dark:bg-neutral-700/80"
-          }`}
-        />
-      )}
+    <div className="relative flex flex-col items-stretch">
+      <div className="relative">
+        {branch === "left" && (
+          <div
+            className={`hidden md:block absolute -right-12 top-1/2 w-12 h-0.5 transition-colors duration-300 ${styles.branch}`}
+          />
+        )}
+        {branch === "right" && (
+          <div
+            className={`hidden md:block absolute -left-12 top-1/2 w-12 h-0.5 transition-colors duration-300 ${styles.branch}`}
+          />
+        )}
 
-      <div
-        onClick={() => onSelectNode(node)}
-        className={`w-full rounded-2xl border p-5 transition-all flex items-center justify-between gap-4 cursor-pointer select-none group shadow-xs ${
-          isDone
-            ? "border-emerald-500/40 bg-emerald-50/30 dark:bg-[#131313] hover:border-emerald-500/60 shadow-sm shadow-emerald-950/10 dark:shadow-emerald-950/30"
-            : isInProg
-            ? "border-sky-500/40 bg-sky-50/30 dark:bg-[#131313] hover:border-sky-500/60 shadow-sm shadow-sky-950/10 dark:shadow-sky-950/30"
-            : "border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#131313] hover:border-slate-300 dark:hover:border-neutral-700"
-        }`}
-      >
-        <div className="space-y-1 flex-1 min-w-0 pr-2">
-          <div className="flex items-center gap-2">
-            {isDone ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
-            ) : isInProg ? (
-              <CircleDashed className="w-4 h-4 text-sky-500 dark:text-sky-400 shrink-0 animate-spin" />
-            ) : null}
-            <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors">
-              {node.title}
-            </h4>
-          </div>
-          {node.description && (
-            <p
-              className={`text-xs text-slate-500 dark:text-neutral-400 leading-relaxed ${
-                isDone || isInProg ? "pl-6" : ""
-              }`}
-            >
-              {node.description}
-            </p>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={(e) => onCycleStatus(node.id, e)}
-          title="Click to cycle status: Pending → Learning → Done"
-          className="shrink-0 transition-transform active:scale-95 cursor-pointer"
+        <div
+          onClick={() => onSelectNode(node)}
+          className={`w-full rounded-2xl border p-5 transition-all flex items-center justify-between gap-4 cursor-pointer select-none group shadow-xs ${styles.l1}`}
         >
-          {isDone ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors">
-              <CheckCircle2 className="w-3 h-3" />
-              Done
-            </span>
-          ) : isInProg ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-sky-500/40 text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition-colors">
-              <span className="w-2 h-2 rounded-full bg-sky-500 dark:bg-sky-400 animate-pulse" />
-              Learning
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-slate-300 dark:border-neutral-700/80 text-slate-600 dark:text-neutral-400 hover:text-slate-900 dark:hover:text-neutral-200 hover:border-slate-400 dark:hover:border-neutral-600 bg-slate-50 dark:bg-transparent transition-colors">
-              <span className="w-2 h-2 rounded-full border border-slate-400 dark:border-neutral-400 inline-block" />
-              Pending
-            </span>
-          )}
-        </button>
+          <div className="space-y-1 flex-1 min-w-0 pr-2">
+            <div className="flex items-center gap-2">
+              <StatusIcon status={st} />
+              <h4 className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-sky-600 dark:group-hover:text-sky-300 transition-colors">
+                {node.title}
+              </h4>
+            </div>
+            {node.description && (
+              <p
+                className={`text-xs text-slate-500 dark:text-neutral-400 leading-relaxed ${
+                  st !== "pending" ? "pl-6" : ""
+                }`}
+              >
+                {node.description}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={(e) => onCycleStatus(node.id, e)}
+            title="Click to cycle status: Pending → Learning → Done"
+            className="shrink-0 transition-transform active:scale-95 cursor-pointer"
+          >
+            <StatusPill status={st} size="md" />
+          </button>
+        </div>
       </div>
 
       {node.subNodes && node.subNodes.length > 0 && (
@@ -137,17 +98,11 @@ export const RoadmapNode = React.memo(function RoadmapNode({
               hasMatchingDescendant(sn, nodeStatus, filter);
             if (!shouldShowSn) return null;
 
-            const isSnDone = snStatus === "done";
-            const isSnInProg = snStatus === "in-progress";
-
+            const snStyles = STATUS_CARD_STYLES[snStatus];
             const hasSubNodes = Boolean(sn.subNodes && sn.subNodes.length > 0);
-            const isCollapsed = Boolean(collapsedNodes[sn.id]);
-            const leafDoneCount = hasSubNodes
-              ? sn.subNodes!.filter(
-                  (c) => (nodeStatus[c.id] || "pending") === "done",
-                ).length
-              : 0;
-            const totalLeafCount = hasSubNodes ? sn.subNodes!.length : 0;
+            const isCollapsed = filter === "all" && Boolean(collapsedNodes[sn.id]);
+            const leafDoneCount = countDoneChildren(sn.subNodes, nodeStatus);
+            const totalLeafCount = sn.subNodes?.length ?? 0;
 
             return (
               <div key={sn.id} className="relative flex flex-col items-stretch">
@@ -155,21 +110,11 @@ export const RoadmapNode = React.memo(function RoadmapNode({
 
                 <div
                   onClick={() => onSelectNode(sn)}
-                  className={`w-full rounded-xl border p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-all select-none group/sn shadow-2xs ${
-                    isSnDone
-                      ? "border-emerald-500/30 bg-emerald-50/20 dark:bg-[#0e0e0e] hover:border-emerald-500/50"
-                      : isSnInProg
-                      ? "border-sky-500/30 bg-sky-50/20 dark:bg-[#0e0e0e] hover:border-sky-500/50"
-                      : "border-slate-200 dark:border-neutral-800 bg-white dark:bg-[#0e0e0e] hover:border-slate-300 dark:hover:border-neutral-700"
-                  }`}
+                  className={`w-full rounded-xl border p-3.5 flex items-center justify-between gap-3 cursor-pointer transition-all select-none group/sn shadow-2xs ${snStyles.l2}`}
                 >
                   <div className="space-y-0.5 flex-1 min-w-0 pr-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      {isSnDone ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                      ) : isSnInProg ? (
-                        <CircleDashed className="w-3.5 h-3.5 text-sky-500 dark:text-sky-400 shrink-0 animate-spin" />
-                      ) : null}
+                      <StatusIcon status={snStatus} className="w-3.5 h-3.5" />
                       <span className="text-xs font-semibold text-slate-900 dark:text-white truncate group-hover/sn:text-sky-600 dark:group-hover/sn:text-sky-300 transition-colors">
                         {sn.title}
                       </span>
@@ -182,7 +127,7 @@ export const RoadmapNode = React.memo(function RoadmapNode({
                     {sn.description && (
                       <p
                         className={`text-[11px] text-slate-500 dark:text-neutral-400 leading-relaxed ${
-                          isSnDone || isSnInProg ? "pl-5.5" : ""
+                          snStatus !== "pending" ? "pl-5.5" : ""
                         }`}
                       >
                         {sn.description}
@@ -213,22 +158,7 @@ export const RoadmapNode = React.memo(function RoadmapNode({
                       title="Click to cycle status: Pending → Learning → Done"
                       className="shrink-0 transition-transform active:scale-95 cursor-pointer"
                     >
-                      {isSnDone ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors">
-                          <CheckCircle2 className="w-2.5 h-2.5" />
-                          Done
-                        </span>
-                      ) : isSnInProg ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-sky-500/30 text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition-colors">
-                          <span className="w-1.5 h-1.5 rounded-full bg-sky-500 dark:bg-sky-400 animate-pulse" />
-                          Learning
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium border border-slate-300 dark:border-neutral-700/80 text-slate-600 dark:text-neutral-400 bg-slate-50 dark:bg-transparent hover:border-slate-400 dark:hover:border-neutral-600 transition-colors">
-                          <span className="w-1.5 h-1.5 rounded-full border border-slate-400 dark:border-neutral-400 inline-block" />
-                          Pending
-                        </span>
-                      )}
+                      <StatusPill status={snStatus} size="sm" />
                     </button>
                   </div>
                 </div>
@@ -239,32 +169,21 @@ export const RoadmapNode = React.memo(function RoadmapNode({
                       const leafStatus = nodeStatus[leaf.id] || "pending";
                       if (!matchesActiveFilter(leafStatus, filter)) return null;
 
-                      const isLeafDone = leafStatus === "done";
-                      const isLeafInProg = leafStatus === "in-progress";
-
                       return (
                         <div key={leaf.id} className="relative flex items-center">
                           <div className="absolute -left-4 sm:-left-5 top-1/2 w-4 sm:w-5 h-0.5 border-t border-dashed border-slate-300 dark:border-neutral-700" />
 
                           <div
                             onClick={() => onSelectNode(leaf)}
-                            className={`w-full rounded-lg border p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all select-none group/leaf shadow-2xs ${
-                              isLeafDone
-                                ? "border-emerald-500/30 bg-emerald-50/15 dark:bg-[#0c0c0c] hover:border-emerald-500/50"
-                                : isLeafInProg
-                                ? "border-sky-500/30 bg-sky-50/15 dark:bg-[#0c0c0c] hover:border-sky-500/50"
-                                : "border-slate-200/80 dark:border-white/[0.06] bg-slate-50/60 dark:bg-[#0c0c0c] hover:border-slate-300 dark:hover:border-white/15"
-                            }`}
+                            className={`w-full rounded-lg border p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition-all select-none group/leaf shadow-2xs ${STATUS_CARD_STYLES[leafStatus].l3}`}
                           >
                             <div className="space-y-0.5 flex-1 min-w-0 pr-1.5">
                               <div className="flex items-center gap-1.5">
-                                {isLeafDone ? (
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-500 dark:text-emerald-400 shrink-0" />
-                                ) : isLeafInProg ? (
-                                  <CircleDashed className="w-3 h-3 text-sky-500 dark:text-sky-400 shrink-0 animate-spin" />
-                                ) : (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-neutral-600 shrink-0" />
-                                )}
+                                <StatusIcon
+                                  status={leafStatus}
+                                  className="w-3 h-3"
+                                  showPendingDot={true}
+                                />
                                 <span className="text-[11px] sm:text-xs font-medium text-slate-800 dark:text-neutral-200 truncate group-hover/leaf:text-sky-600 dark:group-hover/leaf:text-sky-300 transition-colors">
                                   {leaf.title}
                                 </span>
@@ -282,22 +201,7 @@ export const RoadmapNode = React.memo(function RoadmapNode({
                               title="Click to cycle status"
                               className="shrink-0 transition-transform active:scale-95 cursor-pointer"
                             >
-                              {isLeafDone ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors">
-                                  <CheckCircle2 className="w-2.5 h-2.5" />
-                                  Done
-                                </span>
-                              ) : isLeafInProg ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-sky-500/30 text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-500/10 hover:bg-sky-100 dark:hover:bg-sky-500/20 transition-colors">
-                                  <span className="w-1 h-1 rounded-full bg-sky-500 dark:bg-sky-400 animate-pulse" />
-                                  Learning
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-slate-300 dark:border-neutral-700/80 text-slate-500 dark:text-neutral-400 bg-white dark:bg-transparent hover:border-slate-400 dark:hover:border-neutral-600 transition-colors">
-                                  <span className="w-1 h-1 rounded-full border border-slate-400 dark:border-neutral-500 inline-block" />
-                                  Pending
-                                </span>
-                              )}
+                              <StatusPill status={leafStatus} size="xs" />
                             </button>
                           </div>
                         </div>
@@ -312,4 +216,4 @@ export const RoadmapNode = React.memo(function RoadmapNode({
       )}
     </div>
   );
-});
+}

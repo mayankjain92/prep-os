@@ -3,10 +3,7 @@ import type { NodeStatus } from "./api";
 
 export type FilterType = "all" | "done" | "in-progress" | "pending";
 
-/**
- * Searches for a node by ID within a nested array of RoadmapNodeItems.
- */
-export function findNodeInTree(
+function findNodeInTree(
   nodes?: RoadmapNodeItem[],
   id?: string,
 ): RoadmapNodeItem | null {
@@ -21,10 +18,7 @@ export function findNodeInTree(
   return null;
 }
 
-/**
- * Searches for a node by ID across all left and right sections.
- */
-export function findNodeById(
+function findNodeById(
   sections: RoadmapSection[],
   id: string,
 ): RoadmapNodeItem | null {
@@ -37,10 +31,7 @@ export function findNodeById(
   return null;
 }
 
-/**
- * Searches for the parent of a target node within a nested tree.
- */
-export function findParentNodeInTree(
+function findParentNodeInTree(
   nodes?: RoadmapNodeItem[],
   targetId?: string,
   parent: RoadmapNodeItem | null = null,
@@ -72,10 +63,7 @@ export function findParentNodeById(
   return null;
 }
 
-/**
- * Flattens all descendant node IDs of a given node (excluding the node itself).
- */
-export function getAllDescendantIds(node: RoadmapNodeItem): string[] {
+function getAllDescendantIds(node: RoadmapNodeItem): string[] {
   const ids: string[] = [];
   if (node.subNodes) {
     const traverse = (items: RoadmapNodeItem[]) => {
@@ -231,6 +219,14 @@ export function calculateTreeMetrics(
   const percentage = total > 0 ? Math.round((done / total) * 100) : 0;
 
   return { total, done, inProgress, pending, percentage };
+}
+
+export function countDoneChildren(
+  subNodes: RoadmapNodeItem[] | undefined,
+  nodeStatus: Record<string, NodeStatus>,
+): number {
+  if (!subNodes) return 0;
+  return subNodes.filter((c) => (nodeStatus[c.id] || "pending") === "done").length;
 }
 
 /**

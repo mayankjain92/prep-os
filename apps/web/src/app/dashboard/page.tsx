@@ -12,8 +12,11 @@ import { useRoadmapProgress } from "@/features/roadmap/useRoadmap";
 import { useDoubts } from "@/features/doubts/useDoubts";
 import { DSA_ROADMAP_SECTIONS } from "@/data/dsa-roadmap";
 import { THEORY_ROADMAP_SECTIONS } from "@/data/theory-roadmap";
-import { getRoadmapMetrics } from "@/features/roadmap/tree-algorithms";
-import type { RoadmapNodeItem } from "@/features/roadmap/types";
+import { ROADMAP_KEYS } from "@prep-os/shared";
+import {
+  getRoadmapMetrics,
+  flattenAllNodes,
+} from "@/features/roadmap/tree-algorithms";
 import { safeExternalUrl } from "@/lib/utils";
 import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
 import { AnimatedProgressBar } from "@/components/shared/PageTransition";
@@ -30,12 +33,8 @@ import {
 
 export default function UnifiedDashboardPage() {
   const { data: projects = [] } = useProjects();
-  const { data: dsaFlowchartStatus = {} } = useRoadmapProgress(
-    "prep_os_dsa_roadmap_v2",
-  );
-  const { data: theoryFlowchartStatus = {} } = useRoadmapProgress(
-    "prep_os_theory_roadmap",
-  );
+  const { data: dsaFlowchartStatus = {} } = useRoadmapProgress(ROADMAP_KEYS[0]);
+  const { data: theoryFlowchartStatus = {} } = useRoadmapProgress(ROADMAP_KEYS[1]);
   const { data: doubts = [] } = useDoubts();
 
   const queryClient = useQueryClient();
@@ -45,20 +44,15 @@ export default function UnifiedDashboardPage() {
 
   const { totalDsaNodes, doneDsaNodes, inProgressDsaNodes } = useMemo(() => {
     const dsaMetrics = getRoadmapMetrics(DSA_ROADMAP_SECTIONS, dsaFlowchartStatus);
-    const inProgressList: { title: string; section: string }[] = [];
+    const inProgressList: { id: string; title: string; section: string }[] = [];
 
     DSA_ROADMAP_SECTIONS.forEach((sec) => {
       const sectionName = sec.mainTitle.replace(/^\d+\.\s*/, "");
-      const nodes = [...(sec.leftNodes || []), ...(sec.rightNodes || [])];
-      const traverse = (list: RoadmapNodeItem[]) => {
-        list.forEach((n) => {
-          if (dsaFlowchartStatus[n.id] === "in-progress") {
-            inProgressList.push({ title: n.title, section: sectionName });
-          }
-          if (n.subNodes) traverse(n.subNodes);
-        });
-      };
-      traverse(nodes);
+      flattenAllNodes([sec]).forEach((n) => {
+        if (dsaFlowchartStatus[n.id] === "in-progress") {
+          inProgressList.push({ id: n.id, title: n.title, section: sectionName });
+        }
+      });
     });
 
     return {
@@ -73,28 +67,15 @@ export default function UnifiedDashboardPage() {
 
   const { totalTheory, doneTheory, inProgressTheory } = useMemo(() => {
     const theoryMetrics = getRoadmapMetrics(THEORY_ROADMAP_SECTIONS, theoryFlowchartStatus);
-    const inProgressList: { title: string; subject: string }[] = [];
-
-    const SUBJECT_MAP: Record<string, string> = {
-      "theory-os": "Operating Systems",
-      "theory-dbms": "DBMS",
-      "theory-cn": "Computer Networks",
-      "theory-oop": "OOP",
-      "theory-aptitude": "Aptitude",
-    };
+    const inProgressList: { id: string; title: string; subject: string }[] = [];
 
     THEORY_ROADMAP_SECTIONS.forEach((sec) => {
-      const subjectName = SUBJECT_MAP[sec.mainId] || sec.mainTitle;
-      const nodes = [...(sec.leftNodes || []), ...(sec.rightNodes || [])];
-      const traverse = (list: RoadmapNodeItem[]) => {
-        list.forEach((n) => {
-          if (theoryFlowchartStatus[n.id] === "in-progress") {
-            inProgressList.push({ title: n.title, subject: subjectName });
-          }
-          if (n.subNodes) traverse(n.subNodes);
-        });
-      };
-      traverse(nodes);
+      const subjectName = sec.mainTitle.replace(/\s*\([^)]*\)$/, "");
+      flattenAllNodes([sec]).forEach((n) => {
+        if (theoryFlowchartStatus[n.id] === "in-progress") {
+          inProgressList.push({ id: n.id, title: n.title, subject: subjectName });
+        }
+      });
     });
 
     return {
@@ -130,15 +111,19 @@ export default function UnifiedDashboardPage() {
     } catch (err) {
       console.error("Failed to sync LeetCode during refresh:", err);
     } finally {
-      await queryClient.invalidateQueries();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["roadmap"] }),
+        queryClient.invalidateQueries({ queryKey: ["projects"] }),
+        queryClient.invalidateQueries({ queryKey: ["doubts"] }),
+        queryClient.invalidateQueries({ queryKey: ["leetcodeProfile"] }),
+      ]);
       setIsRefreshing(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0A0A] text-slate-900 dark:text-[#EDEDED] flex flex-col antialiased transition-colors duration-200">
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 space-y-8">
-        <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+    <div className="max-w-6xl w-full mx-auto px-6 py-10 space-y-8 antialiased">
+      <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white">
               Placement preparation overview
@@ -162,14 +147,12 @@ export default function UnifiedDashboardPage() {
               <span>{isRefreshing ? "Refreshing..." : "Refresh"}</span>
             </button>
 
-            <Link href="/dashboard/doubts">
-              <button
-                type="button"
-                className="inline-flex items-center justify-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-sky-500 hover:bg-sky-400 rounded-lg transition-colors shadow-sm shadow-sky-500/20 focus:outline-none focus:ring-1 focus:ring-sky-400 cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Log doubt</span>
-              </button>
+            <Link
+              href="/dashboard/doubts"
+              className="inline-flex items-center justify-center space-x-1.5 px-3.5 py-1.5 text-xs font-semibold text-white bg-sky-500 hover:bg-sky-400 rounded-lg transition-colors shadow-sm shadow-sky-500/20 focus:outline-none focus:ring-1 focus:ring-sky-400"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Log doubt</span>
             </Link>
           </div>
         </section>
@@ -346,8 +329,8 @@ export default function UnifiedDashboardPage() {
                     to track here.
                   </div>
                 ) : (
-                  inProgressDsaNodes.slice(0, 3).map((item, i) => (
-                    <div key={i} className="flex items-center justify-between">
+                  inProgressDsaNodes.slice(0, 3).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between">
                       <div className="min-w-0 pr-3">
                         <div className="flex items-center space-x-2">
                           <span className="w-2 h-2 rounded-full bg-sky-500 dark:bg-sky-400 animate-pulse shrink-0" />
@@ -415,8 +398,8 @@ export default function UnifiedDashboardPage() {
                     the theory roadmap to track here.
                   </div>
                 ) : (
-                  inProgressTheory.slice(0, 3).map((item, i) => (
-                    <div key={i} className="flex items-center justify-between">
+                  inProgressTheory.slice(0, 3).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between">
                       <div className="min-w-0 pr-3">
                         <div className="flex items-center space-x-2">
                           <span className="w-2 h-2 rounded-full bg-sky-500 dark:bg-sky-400 animate-pulse shrink-0" />
@@ -612,7 +595,7 @@ export default function UnifiedDashboardPage() {
                             {proj.name}
                           </p>
                           <p className="text-[10px] text-slate-500 dark:text-neutral-400 truncate">
-                            {proj.techStack?.join(", ")}
+                            {[...(proj.techStack || []), ...(proj.customTags || [])].join(", ")}
                           </p>
                         </div>
                         {safeExternalUrl(proj.repoUrl) && (
@@ -632,20 +615,17 @@ export default function UnifiedDashboardPage() {
               </div>
 
               <div className="flex items-center space-x-2 pt-2 border-t border-slate-100 dark:border-white/[0.08]">
-                <Link href="/dashboard/projects">
-                  <button
-                    type="button"
-                    className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-sky-500 hover:bg-sky-400 rounded-lg transition-colors shadow-sm shadow-sky-500/20 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Log project</span>
-                  </button>
+                <Link
+                  href="/dashboard/projects"
+                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-sky-500 hover:bg-sky-400 rounded-lg transition-colors shadow-sm shadow-sky-500/20"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Log project</span>
                 </Link>
               </div>
             </div>
           </section>
         </div>
-      </main>
     </div>
   );
 }

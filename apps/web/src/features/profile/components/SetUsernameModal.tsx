@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { setUsernameSchema } from "@prep-os/shared";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,19 +21,15 @@ export function SetUsernameModal() {
     e.preventDefault();
     setError(null);
 
-    const clean = handle.trim().toLowerCase();
-    if (clean.length < 3 || clean.length > 20) {
-      setError("Username must be between 3 and 20 characters long");
-      return;
-    }
-    if (!/^[a-zA-Z0-9_]+$/.test(clean)) {
-      setError("Only letters, numbers, and underscores are allowed");
+    const parsed = setUsernameSchema.safeParse({ username: handle });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || "Invalid username");
       return;
     }
 
     setLoading(true);
     try {
-      await setUsername(clean);
+      await setUsername(parsed.data.username);
     } catch (err: unknown) {
       const e = err as Error;
       setError(e.message || "Failed to set username");
@@ -77,7 +74,7 @@ export function SetUsernameModal() {
                 id="username-input"
                 value={handle}
                 onChange={(e) => setHandle(e.target.value)}
-                placeholder="John Doe"
+                placeholder="alex_dev"
                 className="pl-8 bg-background rounded-xl border-border h-11 text-sm font-semibold"
                 autoFocus
                 disabled={loading}

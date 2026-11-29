@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   useProjects,
   useCreateProject,
@@ -33,7 +33,7 @@ function GitHubIcon({ className = "h-4 w-4" }: { className?: string }) {
 }
 
 export default function ProjectsDashboardPage() {
-  const { data: projects = [], isPending } = useProjects();
+  const { data: projects = [], isPending, isError } = useProjects();
   const createMutation = useCreateProject();
   const updateMutation = useUpdateProject();
   const deleteMutation = useDeleteProject();
@@ -42,55 +42,98 @@ export default function ProjectsDashboardPage() {
   const [editingProject, setEditingProject] = useState<ProjectItem | null>(null);
   const [githubModalOpen, setGithubModalOpen] = useState(false);
   const [importNotification, setImportNotification] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<"all" | ProjectItem["status"]>("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const notificationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (notificationTimerRef.current) {
+        clearTimeout(notificationTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showNotification = (msg: string) => {
+    setImportNotification(msg);
+    if (notificationTimerRef.current) {
+      clearTimeout(notificationTimerRef.current);
+    }
+    notificationTimerRef.current = setTimeout(() => {
+      setImportNotification("");
+    }, 4000);
+  };
 
   const handleFormSubmit = async (data: ProjectFormData) => {
-    try {
-      if (editingProject) {
-        await updateMutation.mutateAsync({
-          id: editingProject._id,
-          data: {
-            name: data.name,
-            customTags: data.customTags,
-            status: data.status,
-            repoUrl: data.repoUrl,
-            notes: data.notes,
-          },
-        });
-        setEditingProject(null);
-      } else {
-        await createMutation.mutateAsync({
+    setActionError(null);
+    if (editingProject) {
+      await updateMutation.mutateAsync({
+        id: editingProject._id,
+        data: {
           name: data.name,
-          customTags: data.customTags,
+          techStack: data.techStack,
+          customTags: [],
           status: data.status,
           repoUrl: data.repoUrl,
           notes: data.notes,
-        });
-        posthog.capture("project_created", {
-          has_repo_url: Boolean(data.repoUrl),
-          tag_count: data.customTags.length,
-        });
-      }
-      setDialogOpen(false);
-    } catch (err) {
-      console.error("Failed to save project:", err);
+        },
+      });
+      setEditingProject(null);
+    } else {
+      await createMutation.mutateAsync({
+        name: data.name,
+        techStack: data.techStack,
+        status: data.status,
+        repoUrl: data.repoUrl,
+        notes: data.notes,
+      });
+      posthog.capture("project_created", {
+        has_repo_url: Boolean(data.repoUrl),
+        tag_count: data.techStack.length,
+      });
     }
+    setDialogOpen(false);
   };
 
   const handleAddInlineTag = (proj: ProjectItem, newTag: string) => {
-    const currentTags = proj.customTags || [];
-    if (!currentTags.includes(newTag)) {
-      updateMutation.mutate({
-        id: proj._id,
-        data: { customTags: [...currentTags, newTag] },
-      });
+    const existing = new Set([...(proj.techStack || []), ...(proj.customTags || [])]);
+    if (!existing.has(newTag)) {
+      setActionError(null);
+      updateMutation.mutate(
+        {
+          id: proj._id,
+          data: { techStack: [...(proj.techStack || []), newTag] },
+        },
+        {
+          onError: (err) => {
+            setActionError(
+              err instanceof Error ? err.message : "Failed to add tag.",
+            );
+          },
+        },
+      );
     }
+  };
+
+  const handleDeleteProject = (id: string) => {
+    if (!window.confirm("Delete this project? This action cannot be undone.")) {
+      return;
+    }
+    setActionError(null);
+    deleteMutation.mutate(id, {
+      onError: (err) => {
+        setActionError(
+          err instanceof Error ? err.message : "Failed to delete project.",
+        );
+      },
+    });
   };
 
   const handleGitHubImport = async (
     items: { repo: GitHubRepo; status: "in-progress" | "completed" }[],
   ) => {
+    setActionError(null);
     const results = await Promise.allSettled(
       items.map(({ repo, status }) => {
         const stackSet = new Set<string>();
@@ -114,12 +157,17 @@ export default function ProjectsDashboardPage() {
     );
 
     const succeeded = results.filter((r) => r.status === "fulfilled").length;
+    const failed = results.length - succeeded;
+
     if (succeeded > 0) {
       posthog.capture("github_repos_imported", { count: succeeded });
-      setImportNotification(
-        `Successfully imported ${succeeded} GitHub repository project(s)!`,
+      showNotification(
+        failed > 0
+          ? `Imported ${succeeded} repository project(s); ${failed} failed.`
+          : `Successfully imported ${succeeded} GitHub repository project(s)!`,
       );
-      setTimeout(() => setImportNotification(""), 4000);
+    } else if (failed > 0) {
+      throw new Error(`Failed to import ${failed} repository project(s).`);
     }
   };
 
@@ -145,9 +193,8 @@ export default function ProjectsDashboardPage() {
   }, [projects, statusFilter, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0A0A] text-slate-800 dark:text-neutral-200 pb-28 transition-colors duration-200">
-      <main className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
-        <section
+    <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-28 space-y-6">
+      <section
           className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
           data-purpose="header-section"
         >
@@ -234,6 +281,12 @@ export default function ProjectsDashboardPage() {
           </div>
         </section>
 
+        {actionError && (
+          <div className="p-3.5 rounded-xl border border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-medium">
+            {actionError}
+          </div>
+        )}
+
         {importNotification && (
           <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-xs font-medium flex items-center justify-between animate-in fade-in">
             <div className="flex items-center gap-2">
@@ -298,6 +351,10 @@ export default function ProjectsDashboardPage() {
           <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] py-16 text-center text-sm font-semibold text-slate-400 dark:text-neutral-400 animate-pulse shadow-xs dark:shadow-none">
             Loading projects...
           </div>
+        ) : isError ? (
+          <div className="rounded-2xl border border-rose-500/20 bg-rose-50/20 dark:bg-rose-950/20 p-6 text-center text-xs text-rose-500">
+            Failed to load projects. Please refresh or try again later.
+          </div>
         ) : filteredProjects.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] py-16 text-center space-y-4 shadow-xs dark:shadow-none">
             <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex items-center justify-center text-slate-400 dark:text-neutral-500 mx-auto">
@@ -330,7 +387,7 @@ export default function ProjectsDashboardPage() {
                   setEditingProject(p);
                   setDialogOpen(true);
                 }}
-                onDelete={(id) => deleteMutation.mutate(id)}
+                onDelete={handleDeleteProject}
                 onAddTag={handleAddInlineTag}
               />
             ))}
@@ -350,7 +407,12 @@ export default function ProjectsDashboardPage() {
                   name: editingProject.name,
                   repoUrl: editingProject.repoUrl || "",
                   notes: editingProject.notes || "",
-                  customTags: editingProject.customTags || [],
+                  techStack: Array.from(
+                    new Set([
+                      ...(editingProject.techStack || []),
+                      ...(editingProject.customTags || []),
+                    ]),
+                  ),
                   status: editingProject.status,
                 }
               : undefined
@@ -365,7 +427,6 @@ export default function ProjectsDashboardPage() {
           onImport={handleGitHubImport}
           existingRepoUrls={existingRepoUrls}
         />
-      </main>
     </div>
   );
 }

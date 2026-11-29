@@ -111,7 +111,7 @@ export function CustomSelect({
       {isOpen && (
         <div
           role="listbox"
-          className="absolute z-50 left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#141414] p-1.5 shadow-2xl animate-in fade-in-0 zoom-in-95 duration-150"
+          className="absolute z-50 left-0 right-0 mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-white/[0.1] bg-white dark:bg-[#141414] p-1.5 shadow-2xl"
         >
           {normalizedOptions.length === 0 ? (
             <div className="px-3 py-2 text-xs text-slate-400 dark:text-neutral-500 text-center">

@@ -5,8 +5,7 @@ import { useRoadmapTree } from "../useRoadmapTree";
 import { RoadmapToolbar } from "./RoadmapToolbar";
 import { RoadmapNode } from "./RoadmapNode";
 import { NodeDetailsModal } from "./NodeDetailsModal";
-import type { RoadmapNodeItem, RoadmapSection } from "../types";
-export type { RoadmapNodeItem, RoadmapSection };
+import type { RoadmapSection } from "../types";
 
 interface RoadmapFlowChartProps {
   title: string;

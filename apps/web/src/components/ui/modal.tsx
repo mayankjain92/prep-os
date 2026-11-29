@@ -70,13 +70,13 @@ export function Modal({
   return (
     <div
       onClick={handleBackdropClick}
-      className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 bg-black/60 dark:bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthMap[maxWidth]} rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] shadow-2xl animate-in zoom-in-95 duration-200 my-auto overflow-hidden flex flex-col ${className}`}
+        className={`w-full ${maxWidthMap[maxWidth]} rounded-2xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] shadow-2xl my-auto overflow-hidden flex flex-col ${className}`}
       >
         {(title || (showCloseButton && onClose)) && (
           <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/50 dark:bg-[#161616]/50 px-6 py-4.5 shrink-0">

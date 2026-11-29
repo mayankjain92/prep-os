@@ -98,6 +98,8 @@ export function SocialAuthButtons({ onError }: { onError?: (err: string) => void
       }
     };
 
+    let attachedScript: HTMLElement | null = null;
+
     if (window.google?.accounts?.id) {
       initGoogleGSI();
     } else {
@@ -111,11 +113,13 @@ export function SocialAuthButtons({ onError }: { onError?: (err: string) => void
         script.onload = initGoogleGSI;
         document.head.appendChild(script);
       } else {
+        attachedScript = existingScript;
         existingScript.addEventListener("load", initGoogleGSI);
       }
     }
 
     return () => {
+      attachedScript?.removeEventListener("load", initGoogleGSI);
       if (activeGoogleCallback === handleCredentialResponse) {
         activeGoogleCallback = null;
       }
@@ -123,16 +127,27 @@ export function SocialAuthButtons({ onError }: { onError?: (err: string) => void
   }, []);
 
   const handleCustomGoogleClick = () => {
+    if (!window.google?.accounts?.id) {
+      onErrorRef.current?.("Google Sign-In is still loading. Please try again.");
+      return;
+    }
+
     setLoading(true);
-    if (window.google?.accounts?.id) {
-      window.google.accounts.id.prompt((notification: { isNotDisplayed?: () => boolean; isSkippedMoment?: () => boolean }) => {
-        if (notification?.isNotDisplayed?.() || notification?.isSkippedMoment?.()) {
+    window.google.accounts.id.prompt(
+      (notification: {
+        isNotDisplayed?: () => boolean;
+        isSkippedMoment?: () => boolean;
+        isDismissedMoment?: () => boolean;
+      }) => {
+        if (
+          notification?.isNotDisplayed?.() ||
+          notification?.isSkippedMoment?.() ||
+          notification?.isDismissedMoment?.()
+        ) {
           setLoading(false);
         }
-      });
-    } else {
-      setLoading(false);
-    }
+      },
+    );
   };
 
   return (

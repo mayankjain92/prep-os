@@ -1,7 +1,6 @@
 export interface RoadmapNodeItem {
   id: string;
   title: string;
-  category?: string;
   description?: string;
   subNodes?: RoadmapNodeItem[];
 }

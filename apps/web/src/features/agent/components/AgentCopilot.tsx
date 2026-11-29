@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect } from "react";
 import React from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
+import { useAuth } from "@/features/auth/AuthContext";
 import {
   Sparkles,
   X,
@@ -118,6 +120,8 @@ function CodeBlock({ children }: { children?: React.ReactNode }) {
 }
 
 export function AgentCopilot() {
+  const { user, refreshProfile } = useAuth();
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -134,17 +138,22 @@ export function AgentCopilot() {
     const text = (textToSend || input).trim();
     if (!text || isLoading) return;
 
+    const prevMessages = messages;
     const userMsg: ChatMessage = { role: "user", content: text };
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
+    setMessages([...prevMessages, userMsg]);
     setErrorBanner(null);
-    setInput("");
+    if (!textToSend) setInput("");
     setIsLoading(true);
 
     try {
-      const reply = await sendAgentMessage(text, messages);
-      setMessages([...newMessages, { role: "model", content: reply }]);
+      const reply = await sendAgentMessage(text, prevMessages);
+      setMessages([...prevMessages, userMsg, { role: "model", content: reply }]);
+      queryClient.invalidateQueries({ queryKey: ["doubts", user?.id] });
+      queryClient.invalidateQueries({ queryKey: ["leetcodeProfile", user?.id] });
+      refreshProfile();
     } catch (err: unknown) {
+      setMessages(prevMessages);
+      if (!textToSend) setInput(text);
       const errorMsg = err instanceof Error ? err.message : "Failed to reach agent backend.";
       setErrorBanner(errorMsg);
     } finally {
@@ -244,7 +253,10 @@ export function AgentCopilot() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setMessages([])}
+                    onClick={() => {
+                      setMessages([]);
+                      setErrorBanner(null);
+                    }}
                     title="Reset Conversation"
                     className="h-7 w-7 p-0 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
                   >

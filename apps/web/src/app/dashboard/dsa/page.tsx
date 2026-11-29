@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { Suspense, useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import { ROADMAP_KEYS } from "@prep-os/shared";
 import {
   useSyncLeetCode,
   useLeetCodeProfile,
@@ -27,41 +29,33 @@ import { useRoadmapProgress } from "@/features/roadmap/useRoadmap";
 import { useAuth } from "@/features/auth/AuthContext";
 import posthog from "posthog-js";
 
-export default function DsaDashboardPage() {
+function DsaDashboardContent() {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const { data: dbLeetcodeProfile } = useLeetCodeProfile();
-  const { data: dsaFlowchartStatus = {} } = useRoadmapProgress(
-    "prep_os_dsa_roadmap_v2",
-  );
+  const { data: dsaFlowchartStatus = {} } = useRoadmapProgress(ROADMAP_KEYS[0]);
   const syncMutation = useSyncLeetCode();
   const leetcodeUsername = dbLeetcodeProfile?.username ?? "";
-  const [activeTab, setActiveTab] = useState<"flowchart" | "neetcode">("flowchart");
+
+  const tabParam = searchParams.get("tab");
+  const activeTab: "flowchart" | "neetcode" =
+    tabParam === "neetcode" || tabParam === "practice" ? "neetcode" : "flowchart";
+
   const [activeSectionId, setActiveSectionId] = useState<string>(
     DSA_ROADMAP_SECTIONS[0].mainId,
   );
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab");
-      if (tabParam === "neetcode" || tabParam === "practice") {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setActiveTab("neetcode");
-      }
-    }
-  }, []);
-
   const handleTabSwitch = (tab: "flowchart" | "neetcode") => {
-    setActiveTab(tab);
-    if (typeof window !== "undefined") {
-      const url = new URL(window.location.href);
-      if (tab === "neetcode") {
-        url.searchParams.set("tab", "neetcode");
-      } else {
-        url.searchParams.delete("tab");
-      }
-      window.history.replaceState(null, "", url.toString());
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === "neetcode") {
+      params.set("tab", "neetcode");
+    } else {
+      params.delete("tab");
     }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
 
   const activeProfile = dbLeetcodeProfile;
@@ -132,9 +126,8 @@ export default function DsaDashboardPage() {
         : "U";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0A0A0A] text-slate-800 dark:text-neutral-200 pb-28 transition-colors duration-200">
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-300">
-        <section className="space-y-1" data-purpose="header-section">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 space-y-8">
+      <section className="space-y-1" data-purpose="header-section">
           <span className="text-[11px] font-semibold tracking-wider text-sky-600 dark:text-sky-400 uppercase">
             PROBLEM SOLVING
           </span>
@@ -311,9 +304,10 @@ export default function DsaDashboardPage() {
 
               <section className="lg:col-span-8 w-full min-w-0" data-purpose="roadmap-canvas">
                 <RoadmapFlowChart
+                  key={activeSection?.mainId}
                   title={`${activeLabel} Roadmap`}
                   sections={activeSection ? [activeSection] : []}
-                  storageKey="prep_os_dsa_roadmap_v2"
+                  storageKey={ROADMAP_KEYS[0]}
                 />
               </section>
             </div>
@@ -438,7 +432,14 @@ export default function DsaDashboardPage() {
             <Neetcode150Section />
           </div>
         )}
-      </main>
     </div>
+  );
+}
+
+export default function DsaDashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <DsaDashboardContent />
+    </Suspense>
   );
 }

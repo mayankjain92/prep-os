@@ -10,7 +10,8 @@ import {
   Tag,
   Building2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface TreeNode {
   id: string;
@@ -272,10 +273,77 @@ export function RoadmapTreePreview() {
           <div className="hidden md:block absolute left-1/2 top-4 bottom-4 -translate-x-1/2 w-0.5 bg-gradient-to-b from-sky-500/30 via-indigo-500/20 to-slate-200 dark:to-neutral-800" />
 
           <div className="space-y-6 sm:space-y-8">
-            {currentSection.leftNodes.map((leftNode, idx) => {
+            {Array.from({
+              length: Math.max(
+                currentSection.leftNodes.length,
+                currentSection.rightNodes.length,
+              ),
+            }).map((_, idx) => {
+              const leftNode = currentSection.leftNodes[idx];
               const rightNode = currentSection.rightNodes[idx];
-              const isLeftSelected = selectedNode.id === leftNode.id;
-              const isRightSelected = rightNode && selectedNode.id === rightNode.id;
+
+              const renderNodeCard = (node: TreeNode) => {
+                const isSelected = selectedNode.id === node.id;
+                return (
+                  <div
+                    onClick={() => setSelectedNode(node)}
+                    className={`w-full max-w-md p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer select-none space-y-2.5 ${
+                      isSelected
+                        ? "border-sky-500 bg-sky-50/40 dark:bg-[#121212] shadow-md shadow-sky-500/10 ring-1 ring-sky-500/50"
+                        : node.status === "done"
+                          ? "border-emerald-500/30 bg-white dark:bg-[#121212]/80 hover:border-emerald-500/60"
+                          : node.status === "in-progress"
+                            ? "border-sky-500/30 bg-white dark:bg-[#121212]/80 hover:border-sky-500/60"
+                            : "border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#121212]/80 hover:border-slate-300 dark:hover:border-white/[0.16]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        {node.status === "done" ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        ) : node.status === "in-progress" ? (
+                          <CircleDashed className="w-4 h-4 text-sky-500 animate-spin shrink-0" />
+                        ) : (
+                          <span className="w-4 h-4 rounded-full border border-slate-400 dark:border-neutral-600 shrink-0 inline-block" />
+                        )}
+                        <span className="text-xs font-extrabold text-slate-900 dark:text-[#EDEDED]">
+                          {node.title}
+                        </span>
+                      </div>
+                      <span
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                          node.difficulty === "Easy"
+                            ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                            : node.difficulty === "Medium"
+                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                              : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {node.difficulty}
+                      </span>
+                    </div>
+
+                    <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] leading-relaxed">
+                      {node.description}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {node.subProblems?.map((sp, i) => (
+                        <span
+                          key={i}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 ${
+                            sp.solved
+                              ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                              : "bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-neutral-400"
+                          }`}
+                        >
+                          {sp.solved && "✓"} {sp.name}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              };
 
               return (
                 <div
@@ -286,127 +354,19 @@ export function RoadmapTreePreview() {
                     0{idx + 1}
                   </div>
 
-                  <div className="relative flex justify-end">
-                    <div className="hidden md:block absolute right-0 top-1/2 translate-x-full w-8 h-0.5 bg-slate-300 dark:bg-neutral-800" />
-
-                    <div
-                      onClick={() => setSelectedNode(leftNode)}
-                      className={`w-full max-w-md p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer select-none space-y-2.5 ${
-                        isLeftSelected
-                          ? "border-sky-500 bg-sky-50/40 dark:bg-[#121212] shadow-md shadow-sky-500/10 ring-1 ring-sky-500/50"
-                          : leftNode.status === "done"
-                          ? "border-emerald-500/30 bg-white dark:bg-[#121212]/80 hover:border-emerald-500/60"
-                          : "border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#121212]/80 hover:border-slate-300 dark:hover:border-white/[0.16]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          {leftNode.status === "done" ? (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                          ) : leftNode.status === "in-progress" ? (
-                            <CircleDashed className="w-4 h-4 text-sky-500 animate-spin shrink-0" />
-                          ) : (
-                            <span className="w-4 h-4 rounded-full border border-slate-400 dark:border-neutral-600 shrink-0 inline-block" />
-                          )}
-                          <span className="text-xs font-extrabold text-slate-900 dark:text-[#EDEDED]">
-                            {leftNode.title}
-                          </span>
-                        </div>
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                            leftNode.difficulty === "Easy"
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                              : leftNode.difficulty === "Medium"
-                              ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                              : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                          }`}
-                        >
-                          {leftNode.difficulty}
-                        </span>
-                      </div>
-
-                      <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] leading-relaxed">
-                        {leftNode.description}
-                      </p>
-
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {leftNode.subProblems?.map((sp, i) => (
-                          <span
-                            key={i}
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 ${
-                              sp.solved
-                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                : "bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-neutral-400"
-                            }`}
-                          >
-                            {sp.solved && "✓"} {sp.name}
-                          </span>
-                        ))}
-                      </div>
+                  {leftNode ? (
+                    <div className="relative flex justify-end">
+                      <div className="hidden md:block absolute right-0 top-1/2 translate-x-full w-8 h-0.5 bg-slate-300 dark:bg-neutral-800" />
+                      {renderNodeCard(leftNode)}
                     </div>
-                  </div>
+                  ) : (
+                    <div />
+                  )}
 
                   {rightNode && (
                     <div className="relative flex justify-start">
                       <div className="hidden md:block absolute left-0 top-1/2 -translate-x-full w-8 h-0.5 bg-slate-300 dark:bg-neutral-800" />
-
-                      <div
-                        onClick={() => setSelectedNode(rightNode)}
-                        className={`w-full max-w-md p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer select-none space-y-2.5 ${
-                          isRightSelected
-                            ? "border-sky-500 bg-sky-50/40 dark:bg-[#121212] shadow-md shadow-sky-500/10 ring-1 ring-sky-500/50"
-                            : rightNode.status === "done"
-                            ? "border-emerald-500/30 bg-white dark:bg-[#121212]/80 hover:border-emerald-500/60"
-                            : rightNode.status === "in-progress"
-                            ? "border-sky-500/30 bg-white dark:bg-[#121212]/80 hover:border-sky-500/60"
-                            : "border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#121212]/80 hover:border-slate-300 dark:hover:border-white/[0.16]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            {rightNode.status === "done" ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                            ) : rightNode.status === "in-progress" ? (
-                              <CircleDashed className="w-4 h-4 text-sky-500 animate-spin shrink-0" />
-                            ) : (
-                              <span className="w-4 h-4 rounded-full border border-slate-400 dark:border-neutral-600 shrink-0 inline-block" />
-                            )}
-                            <span className="text-xs font-extrabold text-slate-900 dark:text-[#EDEDED]">
-                              {rightNode.title}
-                            </span>
-                          </div>
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                              rightNode.difficulty === "Easy"
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                : rightNode.difficulty === "Medium"
-                                ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                                : "bg-rose-500/10 text-rose-600 dark:text-rose-400"
-                            }`}
-                          >
-                            {rightNode.difficulty}
-                          </span>
-                        </div>
-
-                        <p className="text-[11px] text-slate-500 dark:text-[#A1A1AA] leading-relaxed">
-                          {rightNode.description}
-                        </p>
-
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {rightNode.subProblems?.map((sp, i) => (
-                            <span
-                              key={i}
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-medium flex items-center gap-1 ${
-                                sp.solved
-                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                : "bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-neutral-400"
-                              }`}
-                            >
-                              {sp.solved && "✓"} {sp.name}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      {renderNodeCard(rightNode)}
                     </div>
                   )}
                 </div>
@@ -431,10 +391,14 @@ export function RoadmapTreePreview() {
             </div>
           </div>
 
-          <Link href="/dashboard/dsa" className="shrink-0">
-            <Button size="sm" className="rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold px-4 h-9 gap-1.5">
-              Launch Full Roadmap in Dashboard <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
+          <Link
+            href="/dashboard/dsa"
+            className={cn(
+              buttonVariants({ size: "sm" }),
+              "shrink-0 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold px-4 h-9 gap-1.5",
+            )}
+          >
+            Launch Full Roadmap in Dashboard <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </div>

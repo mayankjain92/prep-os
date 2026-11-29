@@ -5,9 +5,6 @@ import { env } from "../config/env.js";
 const JWT_SECRET = env.JWT_SECRET;
 const JWT_EXPIRES_IN = "7d";
 
-/**
- * Centrally signs JWT token for authenticated users
- */
 export function generateToken(user: IUser): string {
   return jwt.sign(
     {
@@ -19,9 +16,6 @@ export function generateToken(user: IUser): string {
   );
 }
 
-/**
- * Standardizes user profile payload returned across all auth endpoints
- */
 export function formatAuthUser(user: IUser) {
   return {
     id: user._id.toString(),

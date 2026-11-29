@@ -22,7 +22,7 @@ export async function verifyGoogleToken(
   });
 
   const payload = ticket.getPayload();
-  if (!payload || !payload.email) {
+  if (!payload || !payload.email || payload.email_verified === false) {
     throw new Error("Invalid Google token payload");
   }
 

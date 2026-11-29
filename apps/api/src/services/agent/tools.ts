@@ -67,14 +67,14 @@ export const syncLeetCodeTool = {
       },
     },
   },
-  execute: async (userId: string, args: any) => {
+  execute: async (userId: string, args: { username?: unknown } = {}) => {
     const user = await User.findById(userId);
-    const username = args?.username || user?.leetcodeProfile?.username;
+    const requested = typeof args?.username === "string" ? args.username.trim() : "";
+    const username = requested || user?.leetcodeProfile?.username;
     if (!username) {
       return {
         success: false,
-        error:
-          "No LeetCode username provided and none linked in user profile.",
+        error: "No LeetCode username provided and none linked in user profile.",
       };
     }
     const syncRes = await syncUserLeetCodeProfile(userId, username, true);
@@ -97,16 +97,13 @@ export const getUserProgressTool = {
     properties: {},
   },
   execute: async (userId: string) => {
-    const user = await User.findById(userId);
-
-    const activeDoubts = await Doubt.find({
-      userId,
-      resolved: false,
-    })
-      .select("title topic priority createdAt")
-      .limit(5);
-
-    const roadmaps = await RoadmapProgress.find({ userId });
+    const [user, activeDoubts, roadmaps] = await Promise.all([
+      User.findById(userId),
+      Doubt.find({ userId, resolved: false })
+        .select("title topic priority createdAt")
+        .limit(5),
+      RoadmapProgress.find({ userId }),
+    ]);
     const roadmapBreakdown = roadmaps.map((r) => {
       const completed: string[] = [];
       const inProgress: string[] = [];
@@ -145,39 +142,8 @@ export const getUserProgressTool = {
   },
 };
 
-export const getLeetCodeStatsTool = {
-  name: "getLeetCodeStats",
-  description:
-    "Retrieve the user's latest LeetCode solved count (easy, medium, hard) and global ranking. Automatically triggers a sync with LeetCode to guarantee fresh live data.",
-  parameters: {
-    type: "OBJECT",
-    properties: {
-      username: {
-        type: "STRING",
-        description:
-          "LeetCode username (optional if already linked to user profile)",
-      },
-    },
-  },
-  execute: async (userId: string, args: any) => {
-    const user = await User.findById(userId);
-    const username = args?.username || user?.leetcodeProfile?.username;
-    if (!username) {
-      return {
-        error: "No LeetCode username provided and none linked in profile.",
-      };
-    }
-    const syncRes = await syncUserLeetCodeProfile(userId, username, true);
-    return {
-      ...syncRes.profile,
-      syncedNow: syncRes.synced,
-    };
-  },
-};
-
 export const toolsRegistry = {
   createDoubt: createDoubtTool,
   getUserProgress: getUserProgressTool,
-  getLeetCodeStats: getLeetCodeStatsTool,
   syncLeetCode: syncLeetCodeTool,
 };

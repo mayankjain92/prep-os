@@ -15,55 +15,44 @@ export async function getLeetCodeProfile(req: Request, res: Response) {
 }
 
 export async function disconnectLeetCodeProfile(req: Request, res: Response) {
-  try {
-    const userId = req.userId;
-    const user = await User.findById(userId);
-    if (user?.leetcodeProfile?.username) {
-      await invalidateLeetCodeCache(userId, user.leetcodeProfile.username);
-    }
+  const userId = req.userId;
+  const previousUser = await User.findByIdAndUpdate(userId, {
+    $unset: { leetcodeProfile: 1 },
+  });
 
-    await User.findByIdAndUpdate(userId, {
-      $unset: { leetcodeProfile: 1 },
-    });
-
-    res.json({
-      message: "LeetCode profile disconnected successfully",
-      profile: null,
-    });
-  } catch (error: any) {
-    console.error("disconnectLeetCodeProfile error:", error);
-    res.status(500).json({ error: "Failed to disconnect LeetCode profile" });
+  if (previousUser?.leetcodeProfile?.username) {
+    await invalidateLeetCodeCache(userId, previousUser.leetcodeProfile.username);
   }
+
+  res.json({
+    message: "LeetCode profile disconnected successfully",
+    profile: null,
+  });
 }
 
 export async function updateNeetcodeProgress(req: Request, res: Response) {
-  try {
-    const userId = req.userId;
-    const { solved, starred } = req.body;
+  const userId = req.userId;
+  const { solved, starred } = req.body;
 
-    const user = await User.findByIdAndUpdate(
-      userId,
-      {
-        $set: {
-          "neetcodeProgress.solved": Array.isArray(solved) ? solved : [],
-          "neetcodeProgress.starred": Array.isArray(starred) ? starred : [],
-        },
+  const user = await User.findByIdAndUpdate(
+    userId,
+    {
+      $set: {
+        "neetcodeProgress.solved": solved,
+        "neetcodeProgress.starred": starred,
       },
-      { new: true },
-    );
+    },
+    { new: true },
+  );
 
-    if (!user) {
-      return res.status(404).json({ error: "User not found" });
-    }
-
-    return res.json({
-      message: "NeetCode progress saved",
-      neetcodeProgress: user.neetcodeProgress,
-    });
-  } catch (error: any) {
-    console.error("updateNeetcodeProgress error:", error);
-    res.status(500).json({ error: "Failed to update NeetCode progress" });
+  if (!user) {
+    return res.status(404).json({ error: "User not found" });
   }
+
+  return res.json({
+    message: "NeetCode progress saved",
+    neetcodeProgress: user.neetcodeProgress,
+  });
 }
 
 export async function syncLeetCodeProblems(req: Request, res: Response) {
@@ -71,14 +60,15 @@ export async function syncLeetCodeProblems(req: Request, res: Response) {
   const username = req.body.username as string;
   const force = Boolean(req.body.force);
 
-  if (!username) {
-    return res.status(400).json({ error: "LeetCode username is required" });
-  }
-
   const result = await syncUserLeetCodeProfile(userId, username, force);
 
   if (!result.synced) {
-    return res.status(502).json({
+    const status = result.error?.includes("No LeetCode username")
+      ? 400
+      : result.error?.includes("check the username")
+        ? 404
+        : 502;
+    return res.status(status).json({
       error: result.error || `Failed to sync LeetCode profile for @${username}`,
     });
   }

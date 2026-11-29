@@ -2,52 +2,38 @@ import { Request, Response } from "express";
 import { RoadmapProgress } from "../models/RoadmapProgress.js";
 
 export async function getRoadmapProgress(req: Request, res: Response) {
-  try {
-    const { key } = req.params;
-    let progress = await RoadmapProgress.findOne({ userId: req.userId, roadmapKey: key });
-    
-    if (!progress) {
-      return res.json({});
-    }
+  const { key } = req.params;
+  const progress = await RoadmapProgress.findOne({
+    userId: req.userId,
+    roadmapKey: key,
+  });
 
-    // Convert Map to plain object for frontend
-    const nodeStatuses: Record<string, string> = {};
-    progress.nodeStatuses.forEach((value, key) => {
-      nodeStatuses[key] = value;
-    });
-
-    res.json(nodeStatuses);
-  } catch (error) {
-    res.status(500).json({ error: "Failed to fetch roadmap progress" });
+  if (!progress) {
+    return res.json({});
   }
+
+  res.json(Object.fromEntries(progress.nodeStatuses));
 }
 
 export async function updateRoadmapProgress(req: Request, res: Response) {
-  try {
-    const { key } = req.params;
-    const incomingStatuses = req.body.nodeStatuses as Record<
-      string,
-      "pending" | "in-progress" | "done"
-    >;
+  const { key } = req.params;
+  const incomingStatuses = req.body.nodeStatuses as Record<
+    string,
+    "pending" | "in-progress" | "done"
+  >;
 
-    const setFields: Record<string, string> = {};
-    for (const [nodeId, status] of Object.entries(incomingStatuses)) {
-      setFields[`nodeStatuses.${nodeId}`] = status;
-    }
-
-    const progress = await RoadmapProgress.findOneAndUpdate(
-      { userId: req.userId, roadmapKey: key },
-      { $set: setFields },
-      { upsert: true, new: true },
-    );
-
-    const formattedStatuses: Record<string, string> = {};
-    progress?.nodeStatuses?.forEach((value, k) => {
-      formattedStatuses[k] = value;
-    });
-
-    res.json(formattedStatuses);
-  } catch (error) {
-    res.status(500).json({ error: "Failed to update roadmap progress" });
+  const setFields: Record<string, string> = {};
+  for (const [nodeId, status] of Object.entries(incomingStatuses)) {
+    setFields[`nodeStatuses.${nodeId}`] = status;
   }
+
+  const progress = await RoadmapProgress.findOneAndUpdate(
+    { userId: req.userId, roadmapKey: key },
+    { $set: setFields },
+    { upsert: true, new: true },
+  );
+
+  res.json(
+    progress?.nodeStatuses ? Object.fromEntries(progress.nodeStatuses) : {},
+  );
 }

@@ -21,13 +21,12 @@ You are the Prep OS AI Copilot, an elite technical mentor for software engineeri
 You have tools to access the user's live preparation data, sync with external platforms, and update their doubts queue.
 
 Available Tools:
-- 'getUserProgress': Inspects full telemetry (streak, live LeetCode stats, NeetCode solved IDs, CS Theory roadmap progress, active doubts). Automatically triggers a real-time sync with LeetCode before returning data to ensure stats are 100% fresh.
-- 'getLeetCodeStats': Inspects live LeetCode problem solve counts and contest rank. Automatically syncs with LeetCode.
-- 'syncLeetCode': Explicitly triggers on-demand synchronization with LeetCode to refresh problem solve counts and update the database.
+- 'getUserProgress': Inspects telemetry (streak, cached LeetCode stats and last syncedAt time, NeetCode solved IDs, CS Theory roadmap progress, active doubts).
+- 'syncLeetCode': Triggers an on-demand live synchronization with LeetCode to refresh problem solve counts and update the database.
 - 'createDoubt': Logs a new study doubt or problem to revisit in the user's doubts queue.
 
 Rules for Progress Analysis & Study Advice:
-1. ALWAYS use 'getUserProgress' to inspect their full data before answering progress or study plan questions. It will auto-sync their latest solves from LeetCode.
+1. ALWAYS use 'getUserProgress' to inspect their data before answering progress or study plan questions. Only call 'syncLeetCode' if the user asks to sync/refresh their LeetCode stats or if cached LeetCode data is missing/stale.
 2. Perform a rigorous Gap Analysis:
    - Check their solved NeetCode problems: Which patterns have they done (e.g. Arrays, Two Pointers), and which critical patterns are completely untouched (e.g. Binary Search, Trees, Graphs, Dynamic Programming)?
    - Check their CS Theory roadmap: Which subjects (OS, DBMS, CN, OOP) are neglected?
@@ -77,40 +76,44 @@ export async function askAgent(
   ) {
     turns++;
 
-    const functionResponses: Array<{
-      functionResponse: { name: string; response: { output: any } };
-    }> = [];
+    const calls = response.functionCalls.filter((call) => Boolean(call.name));
+    if (calls.length === 0) break;
 
-    for (const call of response.functionCalls) {
-      const { name, args } = call;
-      if (!name) continue;
-      const tool = (toolsRegistry as any)[name];
+    const functionResponses = await Promise.all(
+      calls.map(async ({ name, args }) => {
+        const toolName = name!;
+        let result: unknown;
 
-      let result: any;
-      if (tool) {
-        try {
-          result = await tool.execute(userId, args);
-        } catch (err: any) {
-          result = { error: `Failed to execute tool ${name}: ${err.message}` };
+        if (Object.hasOwn(toolsRegistry, toolName)) {
+          const tool = toolsRegistry[toolName as keyof typeof toolsRegistry];
+          try {
+            result = await tool.execute(userId, args as any);
+          } catch (err: any) {
+            result = { error: `Failed to execute tool ${toolName}: ${err.message}` };
+          }
+        } else {
+          result = { error: `Tool ${toolName} does not exist.` };
         }
-      } else {
-        result = { error: `Tool ${name} does not exist.` };
-      }
 
-      functionResponses.push({
-        functionResponse: {
-          name,
-          response: { output: result },
-        },
-      });
-    }
-
-    if (functionResponses.length === 0) break;
+        return {
+          functionResponse: {
+            name: toolName,
+            response: { output: result },
+          },
+        };
+      }),
+    );
 
     response = await chat.sendMessage({
       message: functionResponses,
     });
   }
 
-  return response.text || "I have processed your request.";
+  if (response.text) {
+    return response.text;
+  }
+
+  return turns >= MAX_TURNS
+    ? "I reached the maximum number of tool steps before finishing. Please try a more specific question."
+    : "I have processed your request.";
 }

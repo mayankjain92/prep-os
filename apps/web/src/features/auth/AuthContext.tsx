@@ -5,8 +5,6 @@ import {
   useContext,
   useState,
   useEffect,
-  useCallback,
-  useMemo,
   ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -70,18 +68,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  const fetchProfile = useCallback(async () => {
+  const refreshProfile = async () => {
     try {
       const data = await apiFetch<{ user: User }>("/api/auth/profile");
       if (data?.user) {
         setUser(data.user);
-        return data.user;
       }
     } catch (err) {
       console.error("Failed to fetch user profile:", err);
     }
-    return null;
-  }, []);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -113,58 +109,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const completeAuth = useCallback(
-    (authedUser: User, eventName: string, eventProps?: Record<string, unknown>) => {
-      setUser(authedUser);
-      if (authedUser.id) {
-        posthog.identify(authedUser.id, { username: authedUser.username });
-      }
-      posthog.capture(eventName, eventProps);
-      router.push("/dashboard");
-    },
-    [router],
-  );
+  const completeAuth = (
+    authedUser: User,
+    eventName: string,
+    eventProps?: Record<string, unknown>,
+  ) => {
+    setUser(authedUser);
+    if (authedUser.id) {
+      posthog.identify(authedUser.id, { username: authedUser.username });
+    }
+    posthog.capture(eventName, eventProps);
+    router.push("/dashboard");
+  };
 
-  const login = useCallback(
-    async (credentials: LoginInput) => {
-      const data = await apiFetch<{ user: User }>("/api/auth/login", {
-        method: "POST",
-        body: JSON.stringify(credentials),
-      });
-      completeAuth(data.user, "user_logged_in", { login_method: "email" });
-    },
-    [completeAuth],
-  );
+  const login = async (credentials: LoginInput) => {
+    const data = await apiFetch<{ user: User }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    });
+    completeAuth(data.user, "user_logged_in", { login_method: "email" });
+  };
 
-  const register = useCallback(
-    async (credentials: RegisterInput) => {
-      const data = await apiFetch<{ user: User }>("/api/auth/register", {
-        method: "POST",
-        body: JSON.stringify(credentials),
-      });
-      completeAuth(data.user, "user_registered");
-    },
-    [completeAuth],
-  );
+  const register = async (credentials: RegisterInput) => {
+    const data = await apiFetch<{ user: User }>("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify(credentials),
+    });
+    completeAuth(data.user, "user_registered");
+  };
 
-  const oauthLogin = useCallback(
-    async (providerData: OAuthLoginInput) => {
-      const data = await apiFetch<{ user: User }>("/api/auth/oauth", {
-        method: "POST",
-        body: JSON.stringify(providerData),
-      });
-      completeAuth(data.user, "user_oauth_logged_in", {
-        provider: providerData.provider,
-      });
-    },
-    [completeAuth],
-  );
+  const oauthLogin = async (providerData: OAuthLoginInput) => {
+    const data = await apiFetch<{ user: User }>("/api/auth/oauth", {
+      method: "POST",
+      body: JSON.stringify(providerData),
+    });
+    completeAuth(data.user, "user_oauth_logged_in", {
+      provider: providerData.provider,
+    });
+  };
 
-  const refreshProfile = useCallback(async () => {
-    await fetchProfile();
-  }, [fetchProfile]);
-
-  const setUsername = useCallback(async (newUsername: string) => {
+  const setUsername = async (newUsername: string) => {
     const data = await apiFetch<{ message: string; user: User }>("/api/auth/set-username", {
       method: "POST",
       body: JSON.stringify({ username: newUsername }),
@@ -173,9 +157,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data?.user) {
       setUser(data.user);
     }
-  }, []);
+  };
 
-  const logout = useCallback(async () => {
+  const logout = async () => {
     posthog.capture("user_logged_out");
     posthog.reset();
     try {
@@ -186,24 +170,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     setUser(null);
     router.push("/login");
-  }, [queryClient, router]);
-
-  const value = useMemo(
-    () => ({
-      user,
-      isLoading,
-      login,
-      register,
-      oauthLogin,
-      refreshProfile,
-      setUsername,
-      logout,
-    }),
-    [user, isLoading, login, register, oauthLogin, refreshProfile, setUsername, logout],
-  );
+  };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        login,
+        register,
+        oauthLogin,
+        refreshProfile,
+        setUsername,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

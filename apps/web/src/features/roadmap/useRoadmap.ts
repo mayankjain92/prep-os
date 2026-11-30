@@ -24,27 +24,21 @@ export function useUpdateRoadmapProgress() {
     mutationFn: ({ key, data }) => updateRoadmapProgress(key, data),
     onMutate: async ({ key, data }) => {
       const queryKey = ["roadmap", user?.id, key];
+      await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<Record<string, NodeStatus>>(queryKey);
       queryClient.setQueryData<Record<string, NodeStatus>>(queryKey, (old = {}) => ({
         ...old,
         ...data.nodeStatuses,
       }));
-      await queryClient.cancelQueries({ queryKey });
       return { previous };
     },
-    onError: (err, variables, context) => {
-      if (context?.previous) {
+    onError: (_err, variables, context) => {
+      if (context?.previous !== undefined) {
         queryClient.setQueryData(["roadmap", user?.id, variables.key], context.previous);
       }
     },
-    onSuccess: (data, variables) => {
-      queryClient.setQueryData<Record<string, NodeStatus>>(
-        ["roadmap", user?.id, variables.key],
-        (old = {}) => ({
-          ...old,
-          ...data,
-        }),
-      );
+    onSettled: (_data, _err, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["roadmap", user?.id, variables.key] });
     },
   });
 }

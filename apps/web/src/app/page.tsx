@@ -6,80 +6,27 @@ import { Logo } from "@/components/shared/Logo";
 import { AnimatedEmblem } from "@/components/shared/AnimatedEmblem";
 import { RoadmapTreePreview } from "@/features/roadmap/components/RoadmapTreePreview";
 import {
+  studentMetrics,
+  minimalFeatures,
+  dsaPreviewTopics,
+  dsaPreviewTags,
+  leetcodePreviewStats,
+  roadmapTracks,
+} from "@/data/landing-content";
+import {
   Code2,
   Zap,
   ArrowRight,
-  BookOpen,
-  FolderKanban,
   Flame,
   Compass,
   Sparkles,
   Bot,
   ChevronRight,
   GitBranch,
-  Share2,
   Target,
 } from "lucide-react";
 
 export default function Home() {
-  const studentMetrics = [
-    {
-      value: "150",
-      label: "DSA Interview Problems",
-      detail: "Curated NeetCode master pathway",
-      color: "text-sky-500 dark:text-sky-400",
-    },
-    {
-      value: "5",
-      label: "Core CS Subjects",
-      detail: "OS, DBMS, CN, OOP & Aptitude",
-      color: "text-indigo-500 dark:text-indigo-400",
-    },
-    {
-      value: "1-Click",
-      label: "Automated LeetCode Sync",
-      detail: "Direct live profile tracking",
-      color: "text-amber-500 dark:text-amber-400",
-    },
-    {
-      value: "24/7",
-      label: "AI Placement Mentor",
-      detail: "Instant prep diagnostics & guidance",
-      color: "text-emerald-500 dark:text-emerald-400",
-    },
-  ];
-
-  const minimalFeatures = [
-    {
-      icon: Code2,
-      title: "Targeted DSA Roadmap",
-      description:
-        "Master the 150 most frequently asked interview problems grouped by pattern, from Arrays and Two Pointers to Dynamic Programming.",
-      tag: "DSA 150",
-    },
-    {
-      icon: BookOpen,
-      title: "Core CS Fundamentals",
-      description:
-        "Ace technical interview rounds with structured checklists covering Operating Systems, DBMS, Computer Networks, and System Design.",
-      tag: "CS Theory",
-    },
-    {
-      icon: FolderKanban,
-      title: "Project Portfolio Hub",
-      description:
-        "Showcase your full-stack projects, architecture decisions, live demos, and GitHub repositories in an interview-ready format.",
-      tag: "Portfolio",
-    },
-    {
-      icon: Share2,
-      title: "Shareable Proof of Work",
-      description:
-        "Export high-resolution placement milestone cards to celebrate your preparation consistency and solved count on LinkedIn and X.",
-      tag: "Milestone Cards",
-    },
-  ];
-
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-[#0A0A0A] text-slate-800 dark:text-neutral-200 flex flex-col justify-between selection:bg-sky-500/20 selection:text-sky-300 transition-colors duration-200 relative overflow-x-hidden font-sans">
       <div className="absolute inset-0 pointer-events-none -z-10 overflow-hidden">
@@ -274,58 +221,36 @@ export default function Home() {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
-                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#121212] border border-slate-200/80 dark:border-white/[0.08] text-xs space-y-1">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      <span>Arrays & Hashing</span>
-                      <span>✓ Mastered</span>
+                  {dsaPreviewTopics.map((topic) => (
+                    <div
+                      key={topic.title}
+                      className={`p-2.5 rounded-lg bg-white dark:bg-[#121212] border text-xs space-y-1 ${topic.cardClass}`}
+                    >
+                      <div
+                        className={`flex items-center justify-between text-[11px] font-semibold ${topic.textClass}`}
+                      >
+                        <span>{topic.title}</span>
+                        <span>{topic.status}</span>
+                      </div>
+                      <div
+                        className={`h-1 rounded-full overflow-hidden ${topic.trackClass}`}
+                      >
+                        <div className={`h-full ${topic.fillClass}`} />
+                      </div>
                     </div>
-                    <div className="h-1 bg-emerald-500/20 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 w-full" />
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#121212] border border-slate-200/80 dark:border-white/[0.08] text-xs space-y-1">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                      <span>Two Pointers</span>
-                      <span>✓ Mastered</span>
-                    </div>
-                    <div className="h-1 bg-emerald-500/20 rounded-full overflow-hidden">
-                      <div className="h-full bg-emerald-500 w-full" />
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#121212] border border-sky-500/30 text-xs space-y-1 shadow-xs">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                      <span>Sliding Window</span>
-                      <span>Current Focus</span>
-                    </div>
-                    <div className="h-1 bg-sky-500/20 rounded-full overflow-hidden">
-                      <div className="h-full bg-sky-500 w-2/3" />
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 rounded-lg bg-white dark:bg-[#121212] border border-slate-200/80 dark:border-white/[0.08] text-xs space-y-1 opacity-70">
-                    <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500 dark:text-neutral-400">
-                      <span>Binary Trees</span>
-                      <span>Up Next</span>
-                    </div>
-                    <div className="h-1 bg-slate-200 dark:bg-white/[0.06] rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-500 w-0" />
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-600 dark:text-neutral-400 pt-1">
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08]">
-                  • Grouped by Interview Topics
-                </span>
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08]">
-                  • Star Markings for Revision
-                </span>
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08]">
-                  • Solution Notes & Video Guides
-                </span>
+                {dsaPreviewTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08]"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -351,56 +276,29 @@ export default function Home() {
                 </div>
 
                 <div className="space-y-2.5">
-                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#0A0A0A]/60 border border-slate-200/60 dark:border-white/[0.04] flex items-center justify-between">
-                    <div>
-                      <div className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        Easy Problems
+                  {leetcodePreviewStats.map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#0A0A0A]/60 border border-slate-200/60 dark:border-white/[0.04] flex items-center justify-between"
+                    >
+                      <div>
+                        <div
+                          className={`text-[11px] font-semibold ${stat.labelClass}`}
+                        >
+                          {stat.label}
+                        </div>
+                        <div className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
+                          {stat.count}{" "}
+                          <span className="text-xs font-normal text-slate-500 dark:text-neutral-400">
+                            Solved
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
-                        68{" "}
-                        <span className="text-xs font-normal text-slate-500 dark:text-neutral-400">
-                          Solved
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-xs font-bold text-emerald-500">
-                      Foundation
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#0A0A0A]/60 border border-slate-200/60 dark:border-white/[0.04] flex items-center justify-between">
-                    <div>
-                      <div className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                        Medium Problems
-                      </div>
-                      <div className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
-                        94{" "}
-                        <span className="text-xs font-normal text-slate-500 dark:text-neutral-400">
-                          Solved
-                        </span>
+                      <div className={`text-xs font-bold ${stat.tierClass}`}>
+                        {stat.tier}
                       </div>
                     </div>
-                    <div className="text-xs font-bold text-amber-500">
-                      Core Focus
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-slate-50/80 dark:bg-[#0A0A0A]/60 border border-slate-200/60 dark:border-white/[0.04] flex items-center justify-between">
-                    <div>
-                      <div className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                        Hard Problems
-                      </div>
-                      <div className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
-                        18{" "}
-                        <span className="text-xs font-normal text-slate-500 dark:text-neutral-400">
-                          Solved
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-xs font-bold text-rose-500">
-                      Advanced
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
 
@@ -612,74 +510,34 @@ export default function Home() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0A0A0A]/90 border border-slate-200/80 dark:border-white/[0.08] space-y-4 shadow-xs hover:border-sky-500/40 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="p-2 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 text-xs font-black">
-                    DSA Track
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-neutral-400">
-                    150 Milestones
-                  </span>
+              {roadmapTracks.map((track) => (
+                <div
+                  key={track.badge}
+                  className={`p-6 rounded-2xl bg-white dark:bg-[#0A0A0A]/90 border border-slate-200/80 dark:border-white/[0.08] space-y-4 shadow-xs transition-all ${track.cardHoverClass}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span
+                      className={`p-2 rounded-xl border text-xs font-black ${track.badgeClass}`}
+                    >
+                      {track.badge}
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-neutral-400">
+                      {track.meta}
+                    </span>
+                  </div>
+                  <div className="space-y-1.5">
+                    <h3 className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
+                      {track.title}
+                    </h3>
+                    <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
+                      {track.description}
+                    </p>
+                  </div>
+                  <div className="w-full bg-slate-100 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden">
+                    <div className={`h-full rounded-full ${track.barClass}`} />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
-                  <h3 className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
-                    DSA Masterclass
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
-                    Arrays, Two Pointers, Sliding Window, Trees, Graphs, and
-                    Dynamic Programming.
-                  </p>
-                </div>
-                <div className="w-full bg-slate-100 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden">
-                  <div className="h-full w-2/3 bg-sky-500 rounded-full" />
-                </div>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0A0A0A]/90 border border-slate-200/80 dark:border-white/[0.08] space-y-4 shadow-xs hover:border-emerald-500/40 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-xs font-black">
-                    Theory Track
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-neutral-400">
-                    5 Core Subjects
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
-                    CS Theory Revision
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
-                    Operating Systems, DBMS & SQL, Computer Networks, OOP, and
-                    Aptitude.
-                  </p>
-                </div>
-                <div className="w-full bg-slate-100 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden">
-                  <div className="h-full w-4/5 bg-emerald-500 rounded-full" />
-                </div>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-white dark:bg-[#0A0A0A]/90 border border-slate-200/80 dark:border-white/[0.08] space-y-4 shadow-xs hover:border-indigo-500/40 transition-all">
-                <div className="flex items-center justify-between">
-                  <span className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs font-black">
-                    Portfolio Track
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-500 dark:text-neutral-400">
-                    Resume Ready
-                  </span>
-                </div>
-                <div className="space-y-1.5">
-                  <h3 className="text-lg font-black text-slate-900 dark:text-[#EDEDED]">
-                    Engineering Projects
-                  </h3>
-                  <p className="text-xs text-slate-600 dark:text-[#A1A1AA]">
-                    Highlight full-stack projects, architecture decisions, and
-                    live GitHub repositories.
-                  </p>
-                </div>
-                <div className="w-full bg-slate-100 dark:bg-white/[0.08] h-1.5 rounded-full overflow-hidden">
-                  <div className="h-full w-1/2 bg-indigo-500 rounded-full" />
-                </div>
-              </div>
+              ))}
             </div>
 
             <div className="pt-6">

@@ -15,13 +15,13 @@ import { DSA_ROADMAP_SECTIONS } from "@/data/dsa-roadmap";
 import { Neetcode150Section } from "@/features/dsa/components/Neetcode150Section";
 import { AnimatedNumber } from "@/components/shared/AnimatedNumber";
 import { AnimatedProgressBar } from "@/components/shared/PageTransition";
+import { RoadmapProgressHeader } from "@/components/shared/SummaryStatCard";
 import {
   AlertCircle,
   GitBranch,
   HelpCircle,
   RotateCw,
   Trophy,
-  TrendingUp,
   ArrowRight,
   ExternalLink,
 } from "lucide-react";
@@ -182,50 +182,11 @@ function DsaDashboardContent() {
 
         {activeTab === "flowchart" && (
           <div className="space-y-6 animate-in fade-in duration-300">
-            <section
-              className="rounded-xl border border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#121212] p-5 space-y-3 shadow-xs dark:shadow-none"
-              data-purpose="overall-progress"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-white/[0.06]">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-sky-500 dark:text-sky-400" />
-                  <span className="text-xs font-semibold text-slate-900 dark:text-white">
-                    Curriculum Node Progress
-                  </span>
-                  <span className="text-xs text-slate-400 dark:text-neutral-500">
-                    ({overallStats.total} total nodes across all modules)
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs font-medium flex-wrap">
-                  <span className="px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                    Done: <AnimatedNumber value={overallStats.done} />
-                  </span>
-                  <span className="px-2.5 py-1 rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
-                    Learning: <AnimatedNumber value={overallStats.learning} />
-                  </span>
-                  <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-neutral-900 text-slate-600 dark:text-neutral-400 border border-slate-200 dark:border-white/[0.06]">
-                    Pending: <AnimatedNumber value={overallStats.pending} />
-                  </span>
-                  <div className="flex items-baseline gap-1 ml-2">
-                    <span className="font-mono font-bold text-slate-900 dark:text-white text-base">
-                      <AnimatedNumber value={overallStats.pct} />%
-                    </span>
-                    <span className="text-[10px] text-slate-500 dark:text-neutral-500 uppercase">
-                      Total
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-1">
-                <AnimatedProgressBar
-                  pct={overallStats.pct}
-                  color="bg-sky-500 dark:bg-sky-400"
-                  className="w-full bg-slate-100 dark:bg-[#0e0e0e] h-2 rounded-full overflow-hidden border border-slate-200 dark:border-white/[0.06]"
-                />
-              </div>
-            </section>
+            <RoadmapProgressHeader
+              title="Curriculum Node Progress"
+              totalNodesLabel={`${overallStats.total} total nodes across all modules`}
+              stats={overallStats}
+            />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <aside className="lg:col-span-4 flex flex-col space-y-3 lg:sticky lg:top-20">

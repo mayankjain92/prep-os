@@ -8,6 +8,11 @@ import { ROADMAP_KEYS } from "@prep-os/shared";
 import { useRoadmapProgress } from "@/features/roadmap/useRoadmap";
 import { useLeetCodeProfile } from "@/features/dsa/useProblems";
 import {
+  CardTheme,
+  THEME_STYLES,
+  THEME_OPTIONS,
+} from "./card-themes";
+import {
   Download,
   Copy,
   Check,
@@ -26,8 +31,6 @@ import {
 interface ShareableProgressCardProps {
   user: User;
 }
-
-type CardTheme = "gold" | "vibrant" | "sunrise" | "aurora" | "electric" | "obsidian";
 
 export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
   const [selectedTheme, setSelectedTheme] = useState<CardTheme>("gold");
@@ -87,97 +90,39 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
 
   const rank = getRankTitle();
 
-  const themeStyles: Record<
-    CardTheme,
-    {
-      goldFrame: string;
-      cardBg: string;
-      headerBg: string;
-      tileBg: string;
-      tileBorder: string;
-      textPrimary: string;
-      textSecondary: string;
-      accentGradient: string;
-      canvasBgStart: string;
-      canvasBgEnd: string;
-    }
-  > = {
-    gold: {
-      goldFrame: "p-[2.5px] rounded-[26px] bg-gradient-to-b from-amber-300 via-yellow-400 to-amber-600 shadow-[0_15px_35px_rgba(245,158,11,0.35)] ring-2 ring-amber-300/50",
-      cardBg: "bg-gradient-to-b from-amber-500/10 via-amber-100/60 to-amber-50/90 text-slate-900",
-      headerBg: "bg-white/95 border-amber-300/80 shadow-xs",
-      tileBg: "bg-white/95 shadow-xs",
-      tileBorder: "border-amber-200/80",
-      textPrimary: "text-slate-900",
-      textSecondary: "text-amber-900/80",
-      accentGradient: "from-amber-400 via-yellow-400 to-amber-500",
-      canvasBgStart: "#fffbeb",
-      canvasBgEnd: "#fef3c7",
-    },
-    vibrant: {
-      goldFrame: "p-[2.5px] rounded-[26px] bg-gradient-to-b from-indigo-500 via-purple-400 to-pink-500 shadow-[0_15px_35px_rgba(99,102,241,0.3)] ring-2 ring-indigo-200",
-      cardBg: "bg-gradient-to-b from-indigo-500/10 via-purple-50/60 to-slate-50/90 text-slate-900",
-      headerBg: "bg-white/95 border-slate-200 shadow-xs",
-      tileBg: "bg-white/95 shadow-xs",
-      tileBorder: "border-slate-200/90",
-      textPrimary: "text-slate-900",
-      textSecondary: "text-slate-600",
-      accentGradient: "from-indigo-500 via-purple-500 to-pink-500",
-      canvasBgStart: "#ffffff",
-      canvasBgEnd: "#f8fafc",
-    },
-    sunrise: {
-      goldFrame: "p-[2.5px] rounded-[26px] bg-gradient-to-b from-amber-400 via-orange-400 to-rose-400 shadow-[0_15px_35px_rgba(251,146,60,0.35)] ring-2 ring-orange-200",
-      cardBg: "bg-gradient-to-b from-orange-400/10 via-amber-50/60 to-rose-50/90 text-slate-900",
-      headerBg: "bg-white/95 border-orange-200/80 shadow-xs",
-      tileBg: "bg-white/95 shadow-xs",
-      tileBorder: "border-orange-200/70",
-      textPrimary: "text-slate-900",
-      textSecondary: "text-amber-800",
-      accentGradient: "from-amber-400 via-orange-500 to-rose-500",
-      canvasBgStart: "#fffbeb",
-      canvasBgEnd: "#fff1f2",
-    },
-    aurora: {
-      goldFrame: "p-[2.5px] rounded-[26px] bg-gradient-to-b from-emerald-400 via-teal-400 to-cyan-400 shadow-[0_15px_35px_rgba(20,184,166,0.35)] ring-2 ring-teal-200",
-      cardBg: "bg-gradient-to-b from-emerald-400/10 via-teal-50/60 to-cyan-50/90 text-slate-900",
-      headerBg: "bg-white/95 border-teal-200/80 shadow-xs",
-      tileBg: "bg-white/95 shadow-xs",
-      tileBorder: "border-teal-200/70",
-      textPrimary: "text-slate-900",
-      textSecondary: "text-teal-800",
-      accentGradient: "from-emerald-400 via-teal-500 to-cyan-500",
-      canvasBgStart: "#ecfdf5",
-      canvasBgEnd: "#ecfeff",
-    },
-    electric: {
-      goldFrame: "p-[2.5px] rounded-[26px] bg-gradient-to-b from-blue-500 via-sky-400 to-indigo-500 shadow-[0_15px_35px_rgba(59,130,246,0.35)] ring-2 ring-sky-200",
-      cardBg: "bg-gradient-to-b from-blue-500/10 via-sky-50/60 to-indigo-50/90 text-slate-900",
-      headerBg: "bg-white/95 border-sky-200/80 shadow-xs",
-      tileBg: "bg-white/95 shadow-xs",
-      tileBorder: "border-sky-200/70",
-      textPrimary: "text-slate-900",
-      textSecondary: "text-sky-800",
-      accentGradient: "from-blue-600 via-sky-500 to-indigo-600",
-      canvasBgStart: "#eff6ff",
-      canvasBgEnd: "#e0e7ff",
-    },
-    obsidian: {
-      goldFrame: "p-[2.5px] rounded-[26px] bg-gradient-to-b from-neutral-600 via-neutral-700 to-neutral-900 shadow-[0_15px_35px_rgba(0,0,0,0.6)] ring-2 ring-neutral-700/50",
-      cardBg: "bg-gradient-to-b from-neutral-900 via-neutral-950 to-black text-neutral-100",
-      headerBg: "bg-[#161618]/95 border-neutral-700/80 shadow-xs",
-      tileBg: "bg-[#161618]/95 shadow-xs",
-      tileBorder: "border-neutral-700/70",
-      textPrimary: "text-neutral-100",
-      textSecondary: "text-neutral-400",
-      accentGradient: "from-neutral-500 via-neutral-300 to-neutral-600",
-      canvasBgStart: "#0a0a0c",
-      canvasBgEnd: "#141418",
-    },
-  };
-
-  const currentTheme = themeStyles[selectedTheme];
+  const currentTheme = THEME_STYLES[selectedTheme];
   const isDarkCard = selectedTheme === "obsidian";
+
+  const statTiles = [
+    {
+      label: "Day Streak",
+      value: streak,
+      icon: Flame,
+      colorClass: "text-amber-500",
+      iconClass: "h-4 w-4 fill-amber-500 text-amber-500",
+    },
+    {
+      label: "Prep DSA",
+      value: dsaSolved,
+      icon: Code2,
+      colorClass: "text-blue-600 dark:text-blue-400",
+      iconClass: "h-4 w-4",
+    },
+    {
+      label: "CS Theory",
+      value: theoryDone,
+      icon: BookOpen,
+      colorClass: "text-emerald-600 dark:text-emerald-400",
+      iconClass: "h-4 w-4",
+    },
+    {
+      label: "Projects",
+      value: projectsBuilt,
+      icon: FolderKanban,
+      colorClass: "text-purple-600 dark:text-purple-400",
+      iconClass: "h-4 w-4",
+    },
+  ];
 
   const handleCopyText = async () => {
     const text = `🚀 My Prep OS Progress Card:\n🔥 ${streak} Days Streak\n🧩 ${dsaSolved} Prep DSA | ⚡ ${totalLeetCodeSolved} LeetCode Solved\n📚 ${theoryDone} CS Theory | 🛠️ ${projectsBuilt} Projects\nRank: ${rank.title} (Level ${level})\nConsistency Rating: ${consistencyScore}%\n\nTrack your preparation with Prep OS!`;
@@ -259,20 +204,13 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {[
-              { id: "gold", label: "Gold ✨", activeBg: "bg-amber-400 text-stone-900 shadow-sm font-semibold" },
-              { id: "vibrant", label: "Vibrant", activeBg: "bg-indigo-500 text-white shadow-sm font-semibold" },
-              { id: "sunrise", label: "Sunrise", activeBg: "bg-orange-500 text-white shadow-sm font-semibold" },
-              { id: "aurora", label: "Aurora", activeBg: "bg-teal-500 text-white shadow-sm font-semibold" },
-              { id: "electric", label: "Electric", activeBg: "bg-sky-500 text-white shadow-sm font-semibold" },
-              { id: "obsidian", label: "Minimal Obsidian", activeBg: "bg-neutral-800 text-neutral-100 border border-neutral-700 shadow-sm font-semibold" },
-            ].map((theme) => {
+            {THEME_OPTIONS.map((theme) => {
               const isSelected = selectedTheme === theme.id;
               return (
                 <button
                   key={theme.id}
                   type="button"
-                  onClick={() => setSelectedTheme(theme.id as CardTheme)}
+                  onClick={() => setSelectedTheme(theme.id)}
                   className={`px-3 py-2 rounded-xl text-xs flex items-center justify-center transition-all cursor-pointer ${
                     isSelected
                       ? theme.activeBg
@@ -419,53 +357,25 @@ export function ShareableProgressCard({ user }: ShareableProgressCardProps) {
               </div>
 
               <div className="grid grid-cols-2 gap-2">
-                <div
-                  className={`p-2.5 rounded-xl ${currentTheme.tileBg} border ${currentTheme.tileBorder} flex flex-col items-center justify-center text-center shadow-xs`}
-                >
-                  <div className="flex items-center gap-1 text-amber-500 mb-0.5">
-                    <Flame className="h-4 w-4 fill-amber-500 text-amber-500" />
-                    <span className={`text-lg font-black ${isDarkCard ? "text-white" : "text-slate-950"}`}>{streak}</span>
-                  </div>
-                  <div className={`text-[10px] uppercase font-bold tracking-wider ${isDarkCard ? "text-neutral-400" : "text-slate-600"}`}>
-                    Day Streak
-                  </div>
-                </div>
-
-                <div
-                  className={`p-2.5 rounded-xl ${currentTheme.tileBg} border ${currentTheme.tileBorder} flex flex-col items-center justify-center text-center shadow-xs`}
-                >
-                  <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400 mb-0.5">
-                    <Code2 className="h-4 w-4" />
-                    <span className={`text-lg font-black ${isDarkCard ? "text-white" : "text-slate-950"}`}>{dsaSolved}</span>
-                  </div>
-                  <div className={`text-[10px] uppercase font-bold tracking-wider ${isDarkCard ? "text-neutral-400" : "text-slate-600"}`}>
-                    Prep DSA
-                  </div>
-                </div>
-
-                <div
-                  className={`p-2.5 rounded-xl ${currentTheme.tileBg} border ${currentTheme.tileBorder} flex flex-col items-center justify-center text-center shadow-xs`}
-                >
-                  <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 mb-0.5">
-                    <BookOpen className="h-4 w-4" />
-                    <span className={`text-lg font-black ${isDarkCard ? "text-white" : "text-slate-950"}`}>{theoryDone}</span>
-                  </div>
-                  <div className={`text-[10px] uppercase font-bold tracking-wider ${isDarkCard ? "text-neutral-400" : "text-slate-600"}`}>
-                    CS Theory
-                  </div>
-                </div>
-
-                <div
-                  className={`p-2.5 rounded-xl ${currentTheme.tileBg} border ${currentTheme.tileBorder} flex flex-col items-center justify-center text-center shadow-xs`}
-                >
-                  <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400 mb-0.5">
-                    <FolderKanban className="h-4 w-4" />
-                    <span className={`text-lg font-black ${isDarkCard ? "text-white" : "text-slate-950"}`}>{projectsBuilt}</span>
-                  </div>
-                  <div className={`text-[10px] uppercase font-bold tracking-wider ${isDarkCard ? "text-neutral-400" : "text-slate-600"}`}>
-                    Projects
-                  </div>
-                </div>
+                {statTiles.map((tile) => {
+                  const Icon = tile.icon;
+                  return (
+                    <div
+                      key={tile.label}
+                      className={`p-2.5 rounded-xl ${currentTheme.tileBg} border ${currentTheme.tileBorder} flex flex-col items-center justify-center text-center shadow-xs`}
+                    >
+                      <div className={`flex items-center gap-1 ${tile.colorClass} mb-0.5`}>
+                        <Icon className={tile.iconClass} />
+                        <span className={`text-lg font-black ${isDarkCard ? "text-white" : "text-slate-950"}`}>
+                          {tile.value}
+                        </span>
+                      </div>
+                      <div className={`text-[10px] uppercase font-bold tracking-wider ${isDarkCard ? "text-neutral-400" : "text-slate-600"}`}>
+                        {tile.label}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className={`p-3 rounded-xl ${currentTheme.tileBg} border ${currentTheme.tileBorder} shadow-xs space-y-2`}>

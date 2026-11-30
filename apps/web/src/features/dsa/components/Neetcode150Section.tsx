@@ -17,6 +17,8 @@ import posthog from "posthog-js";
 
 const CATEGORIES = NEETCODE_CATEGORIES;
 
+type NeetcodeFlag = "solved" | "starred";
+
 function readGuestMap(key: string): Record<string, boolean> {
   if (typeof window === "undefined") return {};
   try {
@@ -27,22 +29,36 @@ function readGuestMap(key: string): Record<string, boolean> {
   }
 }
 
+function buildFlagMap(
+  isGuest: boolean,
+  guestMap: Record<string, boolean>,
+  serverIds?: string[],
+): Record<string, boolean> {
+  if (isGuest) return guestMap;
+  const map: Record<string, boolean> = {};
+  if (Array.isArray(serverIds)) {
+    serverIds.forEach((id) => {
+      map[id] = true;
+    });
+  }
+  return map;
+}
+
 export function Neetcode150Section() {
   const { user } = useAuth();
   const saveNeetcode = useSaveNeetcodeProgress();
   const isGuest = !user?.id;
   const userId = user?.id || "guest";
-  const solvedKey = `prep_os_neetcode_150_solved_${userId}`;
-  const starredKey = `prep_os_neetcode_150_starred_${userId}`;
+  const guestStorageKey = (field: NeetcodeFlag) => `prep_os_neetcode_150_${field}_${userId}`;
 
-  const [guestSolved, setGuestSolved] = useState<Record<string, boolean>>(() =>
-    isGuest ? readGuestMap(solvedKey) : {},
-  );
-  const [guestStarred, setGuestStarred] = useState<Record<string, boolean>>(() =>
-    isGuest ? readGuestMap(starredKey) : {},
-  );
-  const [pendingSolved, setPendingSolved] = useState<Record<string, boolean>>({});
-  const [pendingStarred, setPendingStarred] = useState<Record<string, boolean>>({});
+  const [guestFlags, setGuestFlags] = useState<Record<NeetcodeFlag, Record<string, boolean>>>(() => ({
+    solved: isGuest ? readGuestMap(`prep_os_neetcode_150_solved_${userId}`) : {},
+    starred: isGuest ? readGuestMap(`prep_os_neetcode_150_starred_${userId}`) : {},
+  }));
+  const [pendingFlags, setPendingFlags] = useState<Record<NeetcodeFlag, Record<string, boolean>>>({
+    solved: {},
+    starred: {},
+  });
   const [saveError, setSaveError] = useState<string | null>(null);
   const [openTopics, setOpenTopics] = useState<Record<string, boolean>>({});
 
@@ -54,114 +70,68 @@ export function Neetcode150Section() {
   const serverSolved = user?.neetcodeProgress?.solved;
   const serverStarred = user?.neetcodeProgress?.starred;
 
-  const baseSolved = useMemo(() => {
-    if (isGuest) return guestSolved;
-    const map: Record<string, boolean> = {};
-    if (Array.isArray(serverSolved)) {
-      serverSolved.forEach((id) => {
-        map[id] = true;
-      });
-    }
-    return map;
-  }, [isGuest, guestSolved, serverSolved]);
-
-  const baseStarred = useMemo(() => {
-    if (isGuest) return guestStarred;
-    const map: Record<string, boolean> = {};
-    if (Array.isArray(serverStarred)) {
-      serverStarred.forEach((id) => {
-        map[id] = true;
-      });
-    }
-    return map;
-  }, [isGuest, guestStarred, serverStarred]);
-
   const solvedMap = useMemo(
-    () => ({ ...baseSolved, ...pendingSolved }),
-    [baseSolved, pendingSolved],
+    () => ({ ...buildFlagMap(isGuest, guestFlags.solved, serverSolved), ...pendingFlags.solved }),
+    [isGuest, guestFlags.solved, serverSolved, pendingFlags.solved],
   );
   const starredMap = useMemo(
-    () => ({ ...baseStarred, ...pendingStarred }),
-    [baseStarred, pendingStarred],
+    () => ({ ...buildFlagMap(isGuest, guestFlags.starred, serverStarred), ...pendingFlags.starred }),
+    [isGuest, guestFlags.starred, serverStarred, pendingFlags.starred],
   );
 
   const getActiveArray = (map: Record<string, boolean>) =>
     Object.keys(map).filter((k) => Boolean(map[k]));
 
-  const toggleSolved = async (id: string) => {
+  const toggleFlag = async (field: NeetcodeFlag, id: string) => {
     const prob = NEETCODE_150_PROBLEMS.find((p) => p.id === id);
     if (!prob) return;
 
-    const nextSolvedState = !solvedMap[id];
-    const nextSolvedMap = { ...solvedMap, [id]: nextSolvedState };
+    const currentMap = field === "solved" ? solvedMap : starredMap;
+    const nextValue = !currentMap[id];
+    const nextMap = { ...currentMap, [id]: nextValue };
     setSaveError(null);
 
-    if (nextSolvedState) {
-      posthog.capture("neetcode_problem_solved", {
-        category: prob.category,
-        difficulty: prob.difficulty,
-        total_solved: getActiveArray(nextSolvedMap).length,
-      });
+    if (nextValue) {
+      if (field === "solved") {
+        posthog.capture("neetcode_problem_solved", {
+          category: prob.category,
+          difficulty: prob.difficulty,
+          total_solved: getActiveArray(nextMap).length,
+        });
+      } else {
+        posthog.capture("neetcode_problem_starred", {
+          category: prob.category,
+          difficulty: prob.difficulty,
+        });
+      }
     }
 
     if (isGuest) {
-      setGuestSolved(nextSolvedMap);
-      localStorage.setItem(solvedKey, JSON.stringify(nextSolvedMap));
+      setGuestFlags((prev) => ({ ...prev, [field]: nextMap }));
+      localStorage.setItem(guestStorageKey(field), JSON.stringify(nextMap));
       return;
     }
 
-    setPendingSolved((prev) => ({ ...prev, [id]: nextSolvedState }));
+    setPendingFlags((prev) => ({
+      ...prev,
+      [field]: { ...prev[field], [id]: nextValue },
+    }));
     try {
       await saveNeetcode.mutateAsync({
-        solved: getActiveArray(nextSolvedMap),
-        starred: getActiveArray(starredMap),
+        solved: getActiveArray(field === "solved" ? nextMap : solvedMap),
+        starred: getActiveArray(field === "starred" ? nextMap : starredMap),
       });
     } catch {
-      setSaveError("Failed to save progress. Please try again.");
+      setSaveError(
+        field === "solved"
+          ? "Failed to save progress. Please try again."
+          : "Failed to save starred state. Please try again.",
+      );
     } finally {
-      setPendingSolved((prev) => {
-        const copy = { ...prev };
+      setPendingFlags((prev) => {
+        const copy = { ...prev[field] };
         delete copy[id];
-        return copy;
-      });
-    }
-  };
-
-  const toggleStarred = async (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const prob = NEETCODE_150_PROBLEMS.find((p) => p.id === id);
-    if (!prob) return;
-
-    const nextStarredState = !starredMap[id];
-    const nextStarredMap = { ...starredMap, [id]: nextStarredState };
-    setSaveError(null);
-
-    if (nextStarredState) {
-      posthog.capture("neetcode_problem_starred", {
-        category: prob.category,
-        difficulty: prob.difficulty,
-      });
-    }
-
-    if (isGuest) {
-      setGuestStarred(nextStarredMap);
-      localStorage.setItem(starredKey, JSON.stringify(nextStarredMap));
-      return;
-    }
-
-    setPendingStarred((prev) => ({ ...prev, [id]: nextStarredState }));
-    try {
-      await saveNeetcode.mutateAsync({
-        solved: getActiveArray(solvedMap),
-        starred: getActiveArray(nextStarredMap),
-      });
-    } catch {
-      setSaveError("Failed to save starred state. Please try again.");
-    } finally {
-      setPendingStarred((prev) => {
-        const copy = { ...prev };
-        delete copy[id];
-        return copy;
+        return { ...prev, [field]: copy };
       });
     }
   };
@@ -415,8 +385,11 @@ export function Neetcode150Section() {
               onToggleOpen={() => toggleTopicOpen(group.category)}
               solvedMap={solvedMap}
               starredMap={starredMap}
-              onToggleSolved={toggleSolved}
-              onToggleStarred={toggleStarred}
+              onToggleSolved={(id) => toggleFlag("solved", id)}
+              onToggleStarred={(id, e) => {
+                e.stopPropagation();
+                toggleFlag("starred", id);
+              }}
             />
           ))}
         </div>

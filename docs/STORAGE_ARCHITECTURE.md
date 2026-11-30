@@ -29,7 +29,7 @@ Prep OS adheres to four foundational data design principles:
 | `roadmapprogresses` | `RoadmapProgress.ts` | Visual flowchart node completion (DSA & CS Theory) | **Sparse Key-Value Map** | `{ userId: 1, roadmapKey: 1 }` (unique) |
 | `doubts` | `Doubt.ts` | Prioritized revision queue & stuck questions | **Normalized Entity** | `{ userId: 1, resolved: 1, createdAt: -1 }` |
 | `projects` | `Project.ts` | Portfolio project ideation & progress | **Normalized Entity** | `{ userId: 1, createdAt: -1 }` |
-| *Redis (In-Memory)* | `redisClient.ts` | 1-hour cache for external LeetCode API responses | **Cache-Aside Key-Value** | Key: `leetcode:${username}`, TTL: 3600s |
+| *Redis (In-Memory)* | `redisClient.ts` | 1-hour cache for external LeetCode API responses | **Cache-Aside Key-Value** | Key: `leetcode:${userId}:${username}`, TTL: 3600s |
 
 ---
 
@@ -143,13 +143,13 @@ roadmapProgressSchema.index({ userId: 1, roadmapKey: 1 }, { unique: true });
 ```text
 Client requests LeetCode Sync
              ↓
-Check Redis: `leetcode:${username}`
+Check Redis: `leetcode:${userId}:${username}`
    ├── Hit (Cached within 1 hour) ──► Serve immediately (< 2ms)
    └── Miss / Expired / Force Sync
              ↓
    Query LeetCode Public GraphQL API
              ↓
-   1. Cache in Redis: SETEX `leetcode:${username}` 3600 (1 hr)
+   1. Cache in Redis: SETEX `leetcode:${userId}:${username}` 3600 (1 hr)
    2. Persist to MongoDB: Update `User.leetcodeProfile`
              ↓
    Return fresh stats to user

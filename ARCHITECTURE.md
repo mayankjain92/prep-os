@@ -25,9 +25,9 @@ graph TB
     end
     
     subgraph UIPrimitives ["Shared & Primitives (src/components/)"]
-      UI_P["components/ui (Button, Input, Badge, Modal, CustomSelect)"]
+      UI_P["components/ui (Button, Input, Modal, CustomSelect)"]
       UI_Prov["components/providers (Theme, Query)"]
-      UI_Shared["components/shared (Logo, Emblem, Nav)"]
+      UI_Shared["components/shared (Logo, Emblem, SummaryStatCard)"]
     end
     
     AppRouter --> FeatureSlices
@@ -120,7 +120,7 @@ graph TD
     end
 
     subgraph Feat_Roadmap ["features/roadmap/"]
-      Roadmap_UI["components/RoadmapFlowChart.tsx<br/>components/RoadmapToolbar.tsx<br/>components/RoadmapNode.tsx<br/>components/NodeDetailsModal.tsx<br/>components/RoadmapTreePreview.tsx"]
+      Roadmap_UI["components/RoadmapFlowChart.tsx<br/>components/RoadmapToolbar.tsx<br/>components/RoadmapNode.tsx<br/>components/RoadmapStatus.tsx<br/>components/NodeDetailsModal.tsx<br/>components/RoadmapTreePreview.tsx"]
       Roadmap_Algo["tree-algorithms.ts"]
       Roadmap_Types["types.ts"]
       Roadmap_Hooks["useRoadmap.ts<br/>useRoadmapTree.ts"]
@@ -128,11 +128,11 @@ graph TD
     end
 
     subgraph Feat_Profile ["features/profile/"]
-      Profile_UI["components/ProfileDropdown.tsx<br/>components/SetUsernameModal.tsx<br/>components/LoginHeatmap.tsx<br/>components/ShareableProgressCard.tsx"]
+      Profile_UI["components/ProfileDropdown.tsx<br/>components/SetUsernameModal.tsx<br/>components/LoginHeatmap.tsx<br/>components/ShareableProgressCard.tsx<br/>components/card-themes.ts"]
     end
 
     subgraph Feat_Agent ["features/agent/"]
-      Agent_UI["components/AgentCopilot.tsx"]
+      Agent_UI["components/AgentCopilot.tsx<br/>components/CopilotMarkdown.tsx"]
       Agent_API["api.ts"]
     end
 
@@ -144,15 +144,16 @@ graph TD
   end
 
   subgraph SharedLayer ["Design Primitives & Providers (apps/web/src/components/)"]
-    UI_Primitives["components/ui/<br/>• Button, Input, Badge<br/>• Modal, CustomSelect"]
+    UI_Primitives["components/ui/<br/>• Button, Input<br/>• Modal, CustomSelect"]
     Providers["components/providers/<br/>• ThemeProvider<br/>• QueryProvider"]
-    Shared_Widgets["components/shared/<br/>• Logo, AnimatedEmblem<br/>• PageTransition, ThemeToggle"]
+    Shared_Widgets["components/shared/<br/>• Logo, AnimatedEmblem, AnimatedNumber<br/>• PageTransition, ThemeToggle<br/>• SocialAuthButtons, SummaryStatCard"]
   end
 
-  subgraph DataLayer ["Static Curriculum Data (apps/web/src/data/)"]
+  subgraph DataLayer ["Static Curriculum & Content Data (apps/web/src/data/)"]
     Data_DSA["dsa-roadmap.ts"]
     Data_Theory["theory-roadmap.ts"]
     Data_NC["neetcode150.ts"]
+    Data_Landing["landing-content.ts"]
   end
 
   P_DSA --> DSA_UI
@@ -242,10 +243,9 @@ Prep OS provides reproducible, production-ready containerization across environm
 
 ---
 
-## 9. CI/CD & Automated Heartbeats
-Automation workflows located in `.github/workflows/`:
-- **`ci.yml`**: Triggers on `push` and `pull_request` to `main`/`master`. Installs pnpm with frozen lockfiles (`--frozen-lockfile`), runs Vitest suites on `@prep-os/api`, and compiles the full workspace (`pnpm build`).
-- **`keepalive.yml`**: Scheduled cron workflow running every 10 minutes to ping the backend `/health` endpoint, preventing free-tier instances (e.g. Render) from entering cold sleep.
+## 9. CI/CD
+Automation workflow located in `.github/workflows/`:
+- **`ci.yml`**: Triggers on `push` and `pull_request` to `main`/`master`. Installs pnpm with frozen lockfiles (`--frozen-lockfile`), runs Vitest suites on `@prep-os/api` (building `@prep-os/shared` via `pretest`), and compiles the full workspace (`pnpm build` with `--workspace-concurrency=1`).
 
 ---
 

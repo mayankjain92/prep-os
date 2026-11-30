@@ -32,10 +32,10 @@ prep-os/
 Central contract repository. Eliminates API contract drift between frontend and backend.
 
 * **Validation Schemas (`src/schemas/`)**:
-  * `auth.schema.ts`: `registerSchema`, `loginSchema`
-  * `project.schema.ts`: `createProjectSchema`, `updateProjectSchema`
+  * `auth.schema.ts`: `registerSchema`, `loginSchema`, `oauthLoginSchema`, `setUsernameSchema`
+  * `project.schema.ts`: `PROJECT_STATUSES`, `createProjectSchema`, `updateProjectSchema`
   * `doubt.schema.ts`: `createDoubtSchema`, `updateDoubtSchema`
-  * `roadmap.schema.ts`: `updateRoadmapProgressSchema`
+  * `roadmap.schema.ts`: `ROADMAP_KEYS`, `roadmapKeyParamSchema`, `updateRoadmapProgressSchema`
 
 ---
 
@@ -118,28 +118,28 @@ Request ──► Middleware (CORS, CookieParser, CSRF, Auth, Validation) ──
 * `/dashboard/profile`: Heatmap streak calendar, handle claiming, shareable card generator
 
 ### Feature-Sliced Structure (`src/features/`)
-* `features/agent/`: AI Copilot API client (`api.ts`) & Expandable IDE reader drawer (`components/AgentCopilot.tsx`).
+* `features/agent/`: AI Copilot API client (`api.ts`), expandable IDE reader drawer (`components/AgentCopilot.tsx`), and markdown/math renderer (`components/CopilotMarkdown.tsx`).
 * `features/doubts/`: Doubts data layer (`api.ts`, `useDoubts.ts`) & modular revision UI (`components/DoubtSection.tsx`, `components/DoubtCard.tsx`, `components/DoubtFormModal.tsx`).
 * `features/dsa/`: Problems API (`api.ts`, `useProblems.ts`) & modular checklist UI (`components/Neetcode150Section.tsx`, `components/NeetCodeCategoryGroup.tsx`, `components/NeetCodeFilters.tsx`).
-* `features/profile/`: Profile UI slices (`components/ProfileDropdown.tsx`, `components/SetUsernameModal.tsx`, `components/LoginHeatmap.tsx`, `components/ShareableProgressCard.tsx`).
+* `features/profile/`: Profile UI slices (`components/ProfileDropdown.tsx`, `components/SetUsernameModal.tsx`, `components/LoginHeatmap.tsx`, `components/ShareableProgressCard.tsx`, `components/card-themes.ts`).
 * `features/projects/`: Project planner API & modular portfolio UI (`components/ProjectCard.tsx`, `components/ProjectFormModal.tsx`, `components/GitHubSyncModal.tsx`).
-* `features/roadmap/`: Pure recursive graph algorithms (`tree-algorithms.ts`), tree state hook (`useRoadmapTree.ts`), flowchart & preview components (`RoadmapFlowChart.tsx`, `RoadmapToolbar.tsx`, `RoadmapNode.tsx`, `NodeDetailsModal.tsx`, `RoadmapTreePreview.tsx`), server hook (`useRoadmap.ts`), and decoupled types (`types.ts`).
+* `features/roadmap/`: Pure recursive graph algorithms (`tree-algorithms.ts`), tree state hook (`useRoadmapTree.ts`), flowchart & preview components (`RoadmapFlowChart.tsx`, `RoadmapToolbar.tsx`, `RoadmapNode.tsx`, `RoadmapStatus.tsx`, `NodeDetailsModal.tsx`, `RoadmapTreePreview.tsx`), server hook (`useRoadmap.ts`), and decoupled types (`types.ts`).
 * `features/auth/`: Global auth context & token management (`AuthContext.tsx`).
-* `components/ui/`: Reusable accessible primitives (`modal.tsx`, `custom-select.tsx`, `button.tsx`, `input.tsx`, `badge.tsx`).
+* `components/ui/`: Reusable accessible primitives (`modal.tsx`, `custom-select.tsx`, `button.tsx`, `input.tsx`).
+* `components/shared/`: Shared widgets (`SummaryStatCard.tsx`, `AnimatedEmblem.tsx`, `AnimatedNumber.tsx`, `Logo.tsx`, `PageTransition.tsx`, `SocialAuthButtons.tsx`, `ThemeToggle.tsx`).
 
 ---
 
 ## 5. Architectural Improvements & Refactoring Log
 
-### Frontend Refactoring Status (Completed ✅)
-1. **Modularized Monolithic Components**: Decomposed previously monolithic components into single-responsibility sub-components (`DoubtCard`, `DoubtFormModal`, `NeetCodeCategoryGroup`, `NeetCodeFilters`, `ProjectCard`, `ProjectFormModal`, `RoadmapNode`, `RoadmapToolbar`).
-2. **Accessible UI Primitives**: Extracted accessible `Modal` (backdrop click, escape dismiss, body scroll lock) and `CustomSelect` (keyboard friendly, outside-click close, colored badges) to replace native unstyled selects.
+### Recent Refactoring Status (Completed ✅)
+1. **Modularized Monolithic Components & Shared Cards**: Decomposed monolithic components into single-responsibility sub-components (`DoubtCard`, `DoubtFormModal`, `NeetCodeCategoryGroup`, `NeetCodeFilters`, `ProjectCard`, `ProjectFormModal`, `RoadmapNode`, `RoadmapStatus`, `RoadmapToolbar`, `CopilotMarkdown`, `card-themes`, `SummaryStatCard`, and `data/landing-content.ts`).
+2. **Accessible UI Primitives**: Extracted accessible `Modal` (backdrop click, escape dismiss, body scroll lock) and `CustomSelect` (keyboard friendly, outside-click close, colored badges) to replace native unstyled selects, and removed unused `Badge` and `OrbitalLoader`.
 3. **Decoupled Recursive Graph Logic**: Extracted pure tree traversal algorithms (`cascadeStatusDown`, `rollupStatusUp`, `cycleNodeStatus`, `calculateTreeProgress`) into `tree-algorithms.ts` with custom hook `useRoadmapTree.ts`.
-4. **Clean Code & Zero Clutter**: Cleaned up excessive AI comments and dividers while preserving true technical documentation.
-5. **Decoupled Auth Protection**: Protected dashboard pages via client-side `DashboardLayout` route guard with loading spinner, keeping frontend decoupled from cross-origin cookie scoping issues.
+4. **Standardized Backend Validation & Error Handling**: Applied `validate` middleware with `@prep-os/shared` Zod schemas across all API routes (`authRoutes`, `doubtRoutes`, `problemRoutes`, `projectRoutes`, `roadmapRoutes`, `agentRoutes`), verified OAuth email claims, and streamlined controller error handling.
+5. **Monorepo Build & Test Integration**: Added `prebuild`/`pretest` hooks in `apps/api` to compile `@prep-os/shared` automatically and configured sequential workspace builds (`--workspace-concurrency=1`).
+6. **Decoupled Auth Protection**: Protected dashboard pages via client-side `DashboardLayout` route guard with loading spinner, keeping frontend decoupled from cross-origin cookie scoping issues.
 
-### Backend Refactoring Opportunities (`apps/api`)
-1. **Validation Strategy**: Standardize controllers to utilize `validate.ts` middleware with `@prep-os/shared` schemas across all endpoints.
-2. **TypeScript Typing**: Replace remaining `userId as any` with typed `Types.ObjectId` conversions.
-3. **Naming Consistency**: Standardize route and controller file naming (e.g., singular vs plural).
-4. **Dead Code Cleanup**: Remove unused stubs.
+### Remaining Backend Refactoring Opportunities (`apps/api`)
+1. **TypeScript Typing**: Replace remaining `userId as any` with typed `Types.ObjectId` conversions.
+2. **Naming Consistency**: Standardize route and controller file naming (e.g., singular vs plural).

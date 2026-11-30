@@ -36,7 +36,7 @@ graph TB
     direction TB
     AppRouter["App Router (app/)<br/>• /dashboard/dsa<br/>• /dashboard/doubts<br/>• /dashboard/theory<br/>• /dashboard/projects<br/>• /dashboard/profile"]
     FeatureSlices["Feature Slices (src/features/)<br/>• dsa • doubts • roadmap<br/>• profile • agent • projects • auth"]
-    UIPrimitives["Shared & Primitives (src/components/)<br/>• ui/ (Button, Input, Badge, Modal, CustomSelect)<br/>• providers/ (Theme, Query)<br/>• shared/ (Logo, Emblem, Nav)"]
+    UIPrimitives["Shared & Primitives (src/components/)<br/>• ui/ (Button, Input, Modal, CustomSelect)<br/>• providers/ (Theme, Query)<br/>• shared/ (Logo, Emblem, SummaryStatCard)"]
     
     AppRouter --> FeatureSlices
     FeatureSlices --> UIPrimitives
@@ -127,9 +127,9 @@ Ensure you have the following installed on your local machine:
    ```
 
 3. **Environment Setup:**
-   Ensure you create the necessary `.env` files in `apps/api` and `apps/web`.
-   * For `apps/api`: provide `PORT`, `MONGO_URI`, `REDIS_URL`, `JWT_SECRET`, and optionally `GEMINI_API_KEY` to enable the AI Copilot.
-   * For `apps/web`: provide `NEXT_PUBLIC_API_URL`.
+   Create `.env` files in `apps/api` (see `apps/api/.env.example`) and `apps/web`.
+   * For `apps/api`: provide `PORT`, `MONGO_URI`, `REDIS_URL`, `JWT_SECRET`, `FRONTEND_URL`, and optionally `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY`, and `RENDER_EXTERNAL_URL`.
+   * For `apps/web`: provide `NEXT_PUBLIC_API_URL` (and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` if using Google OAuth).
 
 4. **Start Infrastructure Services:**
    Spin up MongoDB and Redis using Docker.
@@ -152,7 +152,7 @@ Ensure you have the following installed on your local machine:
 ```text
 prep-os/
 ├── .github/
-│   └── workflows/      # CI/CD (ci.yml) & keepalive cron (keepalive.yml)
+│   └── workflows/      # CI workflow (ci.yml)
 ├── apps/
 │   ├── api/            # Express 5 ESM backend service (TypeScript + Node.js)
 │   │   ├── src/config/ # DB, Redis & Zod environment validation
@@ -162,7 +162,7 @@ prep-os/
 │       ├── src/app/    # Next.js App Router (pages & layouts)
 │       ├── src/features/ # Domain slices (agent, doubts, dsa, profile, projects, roadmap)
 │       ├── src/components/ # Primitives (ui/), providers/, and shared/ widgets
-│       └── src/data/   # Static curricula (neetcode150, dsa-roadmap, theory-roadmap)
+│       └── src/data/   # Static curricula & landing content (neetcode150, roadmaps, landing-content)
 ├── packages/
 │   └── shared/         # Shared Zod validation schemas & TypeScript types
 ├── docs/               # Storage architecture guides & codebase context references
@@ -180,11 +180,11 @@ Available commands at the workspace root:
 | Command | Description |
 |---|---|
 | `pnpm dev` | Starts all applications in parallel development mode |
-| `pnpm build` | Builds all applications for production |
+| `pnpm build` | Builds all packages sequentially (`--workspace-concurrency=1`) |
 | `pnpm dev:web` | Starts only the Next.js frontend application |
 | `pnpm dev:api` | Starts only the Express backend application |
 | `pnpm start:api` | Starts the built Express API server |
-| `pnpm --filter @prep-os/api test` | Runs unit & integration tests for the API |
+| `pnpm --filter @prep-os/api test` | Builds `@prep-os/shared` via `pretest` and runs API Vitest suites |
 
 ---
 
